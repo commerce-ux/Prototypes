@@ -4,6 +4,7 @@ import {
   Callout,
   Card,
   CardContent,
+  Checkbox,
   CopyInline,
   DatePicker,
   Disclosure,
@@ -78,34 +79,52 @@ export function SalesInfo() {
 
 function QuoteItems({ quote }: { quote: Quote }) {
   const { updateQuote } = useStore();
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const count = quote.items.filter((i) => selected.has(i.id)).length;
+  const toggle = (id: string, on: boolean) =>
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (on) next.add(id);
+      else next.delete(id);
+      return next;
+    });
   return (
     <Card>
       <CardContent>
         <Stack gap={16}>
           <SearchField aria-label="Search items" placeholder="Search by product name or item id" />
           <div className="toolbar">
-            <Text as="span" variant="medium">
-              0 out of {quote.items.length} items selected
-            </Text>
+            <Checkbox
+              isSelected={count > 0 && count === quote.items.length}
+              isIndeterminate={count > 0 && count < quote.items.length}
+              onChange={(on) => setSelected(on ? new Set(quote.items.map((i) => i.id)) : new Set())}
+            >
+              {`${count} out of ${quote.items.length} items selected`}
+            </Checkbox>
           </div>
           {quote.items.map((item) => (
             <Card key={item.id}>
               <CardContent UNSAFE_className="item-row-container">
-                <div className="item-row">
-                  <ProductThumb size="large" />
-                  <Stack gap={8}>
-                    <Text as="p" variant="body-semibold">
-                      {item.name}
-                    </Text>
-                    <Stack gap={8} direction="horizontal" align="center" wrap>
-                      <Text as="span" variant="medium">
-                        {item.unitPrice.toFixed(2)} EUR/unit
+                <Stack gap={16}>
+                  <Stack gap={8} direction="horizontal" align="start">
+                    <Checkbox aria-label={`Select ${item.name}`} isSelected={selected.has(item.id)} onChange={(on) => toggle(item.id, on)} />
+                    <Stack gap={4}>
+                      <Text as="p" variant="body-semibold">
+                        {item.name}
                       </Text>
-                      <CopyInline variant="medium">{item.sku}</CopyInline>
-                      <Badge tone="success" size="small">
-                        Artwork review success
-                      </Badge>
+                      <Stack gap={8} direction="horizontal" align="center" wrap>
+                        <Text as="span" variant="medium">
+                          {item.unitPrice.toFixed(2)} EUR/unit
+                        </Text>
+                        <CopyInline variant="medium">{item.sku}</CopyInline>
+                        <Badge tone="success" size="small">
+                          Artwork review success
+                        </Badge>
+                      </Stack>
                     </Stack>
+                  </Stack>
+                  <div className="item-row">
+                    <ProductThumb size="large" />
                     <NumberField
                       label="Quantity"
                       minValue={1}
@@ -116,24 +135,24 @@ function QuoteItems({ quote }: { quote: Quote }) {
                         updateQuote(quote.id, { items: quote.items.map((i) => (i.id === item.id ? { ...i, quantity: v ?? 1 } : i)) })
                       }
                       description="Quantity has to be between 1 and 1000000"
-                      UNSAFE_style={{ maxWidth: 240 }}
+                      UNSAFE_style={{ maxWidth: 272 }}
                     />
-                  </Stack>
-                  <Stack gap={4} align="end" UNSAFE_className="item-row-prices">
-                    <Text as="span" variant="small" tone="subtle">
-                      Base price {money(item.unitPrice * item.quantity)}
-                    </Text>
-                    <Text as="span" variant="small" tone="subtle">
-                      Setup fee {money(item.setupFee)}
-                    </Text>
-                    <Text as="span" variant="small" tone="subtle">
-                      VAT {money(item.vat)}
-                    </Text>
-                    <Text as="span" variant="body-semibold">
-                      {money(itemTotal(item))}
-                    </Text>
-                  </Stack>
-                </div>
+                    <Stack gap={4} align="end" UNSAFE_className="item-row-prices">
+                      <Text as="span" variant="small" tone="subtle">
+                        Base price {money(item.unitPrice * item.quantity)}
+                      </Text>
+                      <Text as="span" variant="small" tone="subtle">
+                        Setup fee {money(item.setupFee)}
+                      </Text>
+                      <Text as="span" variant="small" tone="subtle">
+                        VAT {money(item.vat)}
+                      </Text>
+                      <Text as="span" variant="body-semibold">
+                        {money(itemTotal(item))}
+                      </Text>
+                    </Stack>
+                  </div>
+                </Stack>
               </CardContent>
             </Card>
           ))}
