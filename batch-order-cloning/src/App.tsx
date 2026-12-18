@@ -123,7 +123,7 @@ export default function App() {
             </Stack>
           }
         />
-        <SideNav>
+        <SideNav UNSTABLE_isCollapsible={{ defaultCollapsed: true }}>
           <SideNavList>
             <SideNavListItem href="#/quotes" icon={<IconHome />} isActive>
               Customers
