@@ -92,6 +92,11 @@
   min-width: 0;
 }
 
+/* Figma: item count and labels sit right after the quote number, not pushed to the right. */
+.cim-disclosure-badge {
+  margin-inline-start: 0;
+}
+
 .cim-disclosure-actions {
   flex: none;
 }
