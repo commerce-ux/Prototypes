@@ -162,8 +162,43 @@
   }
 }
 
-@media (max-width: 1400px) {
+/* Quote page: stack the summary under the items when the panel is too narrow for both. */
+.quote-layout-container {
+  container-type: inline-size;
+}
+
+@container (max-width: 900px) {
   .quote-layout {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Quote item card: thumbnail | details | prices, collapsing to a stack when narrow. */
+.item-row-container {
+  container-type: inline-size;
+}
+
+.item-row {
+  display: grid;
+  grid-template-columns: 140px minmax(0, 1fr) auto;
+  gap: var(--cim-space-16);
+  align-items: start;
+}
+
+.item-row-prices {
+  white-space: nowrap;
+}
+
+@container (max-width: 520px) {
+  .item-row {
+    grid-template-columns: 96px minmax(0, 1fr);
+  }
+
+  .item-row .product-thumb[data-size='large'] {
+    height: 96px;
+  }
+
+  .item-row-prices {
+    grid-column: 1 / -1;
   }
 }

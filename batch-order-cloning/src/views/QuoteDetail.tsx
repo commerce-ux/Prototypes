@@ -90,12 +90,10 @@ function QuoteItems({ quote }: { quote: Quote }) {
           </div>
           {quote.items.map((item) => (
             <Card key={item.id}>
-              <CardContent>
-                <Stack gap={16} direction="horizontal" align="start">
-                  <div style={{ width: 140 }}>
-                    <ProductThumb size="large" />
-                  </div>
-                  <Stack gap={8} UNSAFE_className="flex-1">
+              <CardContent UNSAFE_className="item-row-container">
+                <div className="item-row">
+                  <ProductThumb size="large" />
+                  <Stack gap={8}>
                     <Text as="p" variant="body-semibold">
                       {item.name}
                     </Text>
@@ -121,7 +119,7 @@ function QuoteItems({ quote }: { quote: Quote }) {
                       UNSAFE_style={{ maxWidth: 240 }}
                     />
                   </Stack>
-                  <Stack gap={4} align="end" UNSAFE_style={{ flex: 'none', whiteSpace: 'nowrap' }}>
+                  <Stack gap={4} align="end" UNSAFE_className="item-row-prices">
                     <Text as="span" variant="small" tone="subtle">
                       Base price {money(item.unitPrice * item.quantity)}
                     </Text>
@@ -135,7 +133,7 @@ function QuoteItems({ quote }: { quote: Quote }) {
                       {money(itemTotal(item))}
                     </Text>
                   </Stack>
-                </Stack>
+                </div>
               </CardContent>
             </Card>
           ))}
@@ -237,63 +235,65 @@ export function QuoteDetail({ id }: { id: string }) {
         </Callout>
       )}
 
-      <div className="quote-layout">
-        <Stack gap={16}>
-          <SalesInfo />
-          <QuoteItems quote={quote} />
-        </Stack>
-
-        <Stack gap={16}>
-          <Card>
-            <CardContent>
-              <Stack gap={8}>
-                <Stack gap={8} direction="horizontal" justify="space-between">
-                  <Text as="span" variant="medium">
-                    Price ({quote.items.length} items)
-                  </Text>
-                  <Text as="span" variant="medium">
-                    {money(itemsTotal(quote.items))}
-                  </Text>
+      <div className="quote-layout-container">
+        <div className="quote-layout">
+          <Stack gap={16}>
+            <SalesInfo />
+            <QuoteItems quote={quote} />
+          </Stack>
+  
+          <Stack gap={16}>
+            <Card>
+              <CardContent>
+                <Stack gap={8}>
+                  <Stack gap={8} direction="horizontal" justify="space-between">
+                    <Text as="span" variant="medium">
+                      Price ({quote.items.length} items)
+                    </Text>
+                    <Text as="span" variant="medium">
+                      {money(itemsTotal(quote.items))}
+                    </Text>
+                  </Stack>
+                  <Stack gap={8} direction="horizontal" justify="space-between">
+                    <Text as="span" variant="medium">
+                      Shipping fee
+                    </Text>
+                    <Text as="span" variant="medium">
+                      {quote.shippingMethodId ? money(SHIPPING_METHODS.find((m) => m.id === quote.shippingMethodId)!.fee) : 'TBD'}
+                    </Text>
+                  </Stack>
+                  <Divider />
+                  <Stack gap={8} direction="horizontal" justify="space-between">
+                    <Text as="span" variant="body-semibold">
+                      Total due
+                    </Text>
+                    <Text as="span" variant="body-semibold">
+                      {money(quoteTotal(quote))}
+                    </Text>
+                  </Stack>
+                  <Button
+                    variant="primary"
+                    fullWidth
+                    isDisabled={order ? { reason: 'Already converted to an order' } : false}
+                    onPress={checkout}
+                  >
+                    Checkout
+                  </Button>
+                  <TextField label="Have a VAT ID?" placeholder="Enter VAT ID" />
+                  <TextField label="Have a coupon code?" placeholder="Enter coupon code" />
                 </Stack>
-                <Stack gap={8} direction="horizontal" justify="space-between">
-                  <Text as="span" variant="medium">
-                    Shipping fee
-                  </Text>
-                  <Text as="span" variant="medium">
-                    {quote.shippingMethodId ? money(SHIPPING_METHODS.find((m) => m.id === quote.shippingMethodId)!.fee) : 'TBD'}
-                  </Text>
-                </Stack>
-                <Divider />
-                <Stack gap={8} direction="horizontal" justify="space-between">
-                  <Text as="span" variant="body-semibold">
-                    Total due
-                  </Text>
-                  <Text as="span" variant="body-semibold">
-                    {money(quoteTotal(quote))}
-                  </Text>
-                </Stack>
-                <Button
-                  variant="primary"
-                  fullWidth
-                  isDisabled={order ? { reason: 'Already converted to an order' } : false}
-                  onPress={checkout}
-                >
-                  Checkout
-                </Button>
-                <TextField label="Have a VAT ID?" placeholder="Enter VAT ID" />
-                <TextField label="Have a coupon code?" placeholder="Enter coupon code" />
-              </Stack>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent>
-              <Link href={href.quote(quote.id)} variant="medium" iconStart={<IconDeliveryTruck />} onPress={() => setAddressOpen(true)}>
-                Shipping details
-              </Link>
-            </CardContent>
-          </Card>
-        </Stack>
+              </CardContent>
+            </Card>
+  
+            <Card>
+              <CardContent>
+                <Link href={href.quote(quote.id)} variant="medium" iconStart={<IconDeliveryTruck />} onPress={() => setAddressOpen(true)}>
+                  Shipping details
+                </Link>
+              </CardContent>
+            </Card>
+          </Stack>
+        </div>
       </div>
 
       <CloneDialog
