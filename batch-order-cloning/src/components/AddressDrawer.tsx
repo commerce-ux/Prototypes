@@ -14,11 +14,10 @@ import {
   Stack,
   Text,
   TextField,
-  toastQueue,
 } from '@cimpress-ui/react';
 import { IconAdd, IconMenuMoreVertical } from '@cimpress-ui/react/icons';
 import { useEffect, useMemo, useState } from 'react';
-import { ADDRESS_MAX_LENGTH, newId, type Address } from '../data';
+import { newId, type Address } from '../data';
 import { useStore } from '../store';
 
 interface Props {
@@ -69,9 +68,6 @@ export function AddressDrawer({ isOpen, onOpenChange, selectedId, context, onCon
                   isRequired
                   value={editing.line1}
                   onChange={(v) => setEditing({ ...editing, line1: v })}
-                  description={`${editing.line1.length}/${ADDRESS_MAX_LENGTH} characters`}
-                  isInvalid={editing.line1.length > ADDRESS_MAX_LENGTH}
-                  error={`Street line is too long for checkout. Keep it to ${ADDRESS_MAX_LENGTH} characters or fewer.`}
                 />
                 <div className="two-col">
                   <TextField label="City" isRequired value={editing.city} onChange={(v) => setEditing({ ...editing, city: v })} />
@@ -143,7 +139,6 @@ export function AddressDrawer({ isOpen, onOpenChange, selectedId, context, onCon
                                       if (key === 'edit') setEditing({ ...a });
                                       if (key === 'default') {
                                         setDefaultAddress(a.id);
-                                        toastQueue.success(`${a.name} is now the default address`);
                                       }
                                     }}
                                   >
@@ -176,7 +171,6 @@ export function AddressDrawer({ isOpen, onOpenChange, selectedId, context, onCon
                   onPress={() => {
                     saveAddress(editing);
                     setPicked(editing.id);
-                    toastQueue.success(isNew ? 'Address added' : 'Address updated');
                     setEditing(null);
                   }}
                 >

@@ -13,11 +13,9 @@ import {
   SideNavListItem,
   SimpleAuthTool,
   Stack,
-  Text,
   ToastRegion,
   ToggleButton,
   ToggleButtonGroup,
-  toastQueue,
 } from '@cimpress-ui/react';
 import { IconHome, IconIdentificationCard, IconRefresh } from '@cimpress-ui/react/icons';
 import { CustomerPanel } from './components/CustomerPanel';
@@ -43,11 +41,6 @@ function StageSwitch() {
           if (next && next !== state.stage) {
             setStage(next);
             navigate(href.quote('q-main'));
-            toastQueue.info(
-              next === 1
-                ? 'Stage 1: clone a quote, then check out each clone one by one.'
-                : 'Stage 2: clone by address list or quantity, then set up and place all orders together.',
-            );
           }
         }}
       >
@@ -65,7 +58,6 @@ function StageSwitch() {
         onPress={() => {
           reset();
           navigate(href.quote('q-main'));
-          toastQueue.info('Demo data reset');
         }}
       >
         Reset demo
@@ -80,11 +72,7 @@ function crumbs(route: Route, number?: string) {
     { id: 'org', label: 'ABC Org', href: '#/quotes' },
     { id: 'cust', label: CUSTOMER.name, href: '#/quotes' },
   ];
-  if (route.name === 'orders' || route.name === 'order') {
-    base.push({ id: 'orders', label: 'Orders', href: href.orders() });
-    if (route.name === 'order' && number) base.push({ id: 'o', label: number, href: href.order(route.id) });
-    return base;
-  }
+  if (route.name === 'orders' || route.name === 'order') return base;
   base.push({ id: 'quotes', label: 'Quotes', href: href.quotes() });
   if ((route.name === 'quote' || route.name === 'batch') && number) base.push({ id: 'q', label: number, href: href.quote(route.id) });
   if (route.name === 'batch') base.push({ id: 'b', label: 'Clone quotes', href: href.batch(route.id) });
@@ -136,14 +124,9 @@ export default function App() {
         <AppShellBody>
           <div className="page">
             <Stack gap={16}>
-              <Stack gap={8} direction="horizontal" align="center" justify="space-between">
-                <Breadcrumbs aria-label="Breadcrumbs" items={crumbs(route, number)}>
-                  {(c) => <BreadcrumbItem href={c.href}>{c.label}</BreadcrumbItem>}
-                </Breadcrumbs>
-                <Text as="span" variant="small" tone="subtle">
-                  {`Prototype · Stage ${state.stage}`}
-                </Text>
-              </Stack>
+              <Breadcrumbs aria-label="Breadcrumbs" items={crumbs(route, number)}>
+                {(c) => <BreadcrumbItem href={c.href}>{c.label}</BreadcrumbItem>}
+              </Breadcrumbs>
               <div className="customer-layout">
                 <CustomerPanel />
                 <div className="main-panel">

@@ -14,7 +14,7 @@ import {
   type Stage,
 } from './data';
 
-const STORAGE_KEY = 'ch-batch-prototype-v1';
+const STORAGE_KEY = 'ch-batch-prototype-v2';
 
 function load(): AppState {
   try {

@@ -91,10 +91,13 @@ export const SHIPPING_METHODS: ShippingMethod[] = [
 ];
 
 export const PAYMENT_METHODS: PaymentMethod[] = [
-  { id: 'poba', label: 'PoBA', description: 'Pay on billing account' },
-  { id: 'card', label: 'Credit card ending 4242', description: 'Visa · expires 08/28' },
-  { id: 'invoice', label: 'Invoice', description: 'Net 30 days' },
+  { id: 'poba', label: 'PoBA', description: '' },
+  { id: 'other', label: 'Some other payment method', description: '' },
 ];
+
+export const QUANTITY_OPTIONS = [50, 100, 250, 500, 1000];
+
+export const shippingLabel = (m: ShippingMethod) => `${m.arrival} (${m.label}) ${m.fee.toFixed(2)} ${CURRENCY}`;
 
 export const CUSTOMER = {
   name: 'Ravi Barla',
@@ -242,7 +245,7 @@ export function seedState(stage: Stage): AppState {
         items: baseItems().slice(0, 1).map((i) => ({ ...i, quantity: 160 })),
         addressId: 'addr-4',
         shippingMethodId: 'standard',
-        paymentMethodId: 'card',
+        paymentMethodId: 'poba',
         batchId: null,
         role: null,
         total: 200,
@@ -261,6 +264,7 @@ export const money = (n: number, currency = CURRENCY) => `${n.toFixed(2)} ${curr
 
 export const formatAddress = (a: Address | undefined | null) =>
   a ? `${a.name}, ${a.line1}, ${a.city}, ${a.state} ${a.zip}` : '';
+export const formatStreet = (a: Address | undefined | null) => (a ? `${a.line1}, ${a.city}, ${a.state} ${a.zip}` : '');
 
 export const ADDRESS_MAX_LENGTH = 45;
 export const isAddressTooLong = (a: Address | undefined | null) => !!a && a.line1.length > ADDRESS_MAX_LENGTH;

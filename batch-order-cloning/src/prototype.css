@@ -79,7 +79,9 @@
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  max-width: 220px;
+  max-width: 200px;
+  min-width: 40px;
+  flex-shrink: 1;
 }
 
 .cim-disclosure-actions,
@@ -87,9 +89,14 @@
   white-space: nowrap;
 }
 
-.cim-disclosure-heading {
+.cim-disclosure-heading-wrapper {
   flex: 1 1 auto;
   min-width: 0;
+}
+
+.cim-disclosure-heading {
+  flex: 1 1 auto;
+  min-width: fit-content;
 }
 
 /* Figma: item count and labels sit right after the quote number, not pushed to the right. */
@@ -98,7 +105,11 @@
 }
 
 .cim-disclosure-actions {
-  flex: none;
+  flex: 0 0 auto;
+}
+
+.cim-disclosure-actions * {
+  flex-wrap: nowrap;
 }
 
 .product-thumb {
@@ -205,5 +216,35 @@
 
   .item-row-prices {
     grid-column: 1 / -1;
+  }
+}
+
+.four-col {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--cim-space-16);
+}
+
+.meta-divider {
+  height: 16px;
+  align-self: center;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+/* Listing rows: drop lower-priority metadata when the row is narrower than the 1920px Figma frame allows. */
+.cim-disclosure {
+  container-type: inline-size;
+}
+
+.meta-item {
+  display: contents;
+}
+
+@container (max-width: 1180px) {
+  .meta-item[data-optional='true'] {
+    display: none;
   }
 }

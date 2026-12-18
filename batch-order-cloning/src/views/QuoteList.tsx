@@ -1,5 +1,4 @@
 import {
-  Badge,
   Button,
   Card,
   CardContent,
@@ -8,20 +7,22 @@ import {
   DisclosureGroup,
   IconButton,
   IconLinkButton,
-  LinkButton,
   SearchField,
   Select,
   SelectItem,
   Stack,
   Text,
+  Tooltip,
+  Badge,
   toastQueue,
 } from '@cimpress-ui/react';
-import { IconArrowRight, IconDuplicate, IconFilter, IconTrash, IconUser, IconWarning } from '@cimpress-ui/react/icons';
+import { IconArrowRight, IconDuplicate, IconFilter, IconInfoCircle, IconTrash, IconUser, IconWarning } from '@cimpress-ui/react/icons';
 import { useMemo, useState } from 'react';
+import { ProductThumb } from '../components/CustomerPanel';
+import { MetaRow } from '../components/MetaRow';
 import { formatAddress, itemTotal, money, quoteTotal, type Quote } from '../data';
 import { href } from '../router';
 import { useStore } from '../store';
-import { ProductThumb } from '../components/CustomerPanel';
 
 export function QuoteRow({ quote }: { quote: Quote }) {
   const { getAddress, deleteQuote } = useStore();
@@ -31,39 +32,40 @@ export function QuoteRow({ quote }: { quote: Quote }) {
       id={quote.id}
       title={quote.number}
       badge={
-        <Stack gap={4} direction="horizontal" align="center">
-          <Text as="span" variant="small" tone="subtle">
+        <Stack gap={8} direction="horizontal" align="center">
+          <Text as="span" variant="small">
             ({quote.items.length} items)
           </Text>
-          {quote.role === 'main' && (
-            <Badge tone="purple" size="small">
-              Main
-            </Badge>
-          )}
-          {quote.role === 'clone' && (
-            <Badge tone="info" size="small">
-              Clone
-            </Badge>
-          )}
-          {quote.orderId && (
-            <Badge tone="success" size="small">
-              Order placed
-            </Badge>
-          )}
+          {!address && <IconWarning tone="critical" aria-label="Shipping address not added" />}
         </Stack>
       }
       actions={
         <Stack gap={12} direction="horizontal" align="center">
-          <Stack gap={4} direction="horizontal" align="center">
-            {address ? <IconUser tone="subtle" /> : <IconWarning tone="warning" />}
-            <Text as="span" variant="small" tone={address ? 'subtle' : 'warning'} UNSAFE_className="row-meta">
-              {address ? formatAddress(address) : 'Shipping address not added'}
-            </Text>
-          </Stack>
-          <Text as="span" variant="medium-semibold">
-            {money(quoteTotal(quote))}
-          </Text>
-          <IconLinkButton href={href.quote(quote.id)} icon={<IconArrowRight />} aria-label={`Open ${quote.number}`} variant="tertiary" size="small" />
+          <MetaRow
+            items={[
+              { optional: true, node: <Text key="c" as="span" variant="small" UNSAFE_className="nowrap">
+                Created on {quote.createdAt}
+              </Text> },
+              { optional: true, node: <Text key="p" as="span" variant="small" UNSAFE_className="nowrap">
+                PO: {quote.po}
+              </Text> },
+              <Stack key="a" gap={4} direction="horizontal" align="center">
+                <IconUser tone="subtle" />
+                <Text as="span" variant="small" UNSAFE_className="row-meta">
+                  {address ? formatAddress(address) : 'Shipping address not added'}
+                </Text>
+              </Stack>,
+              <Stack key="t" gap={4} direction="horizontal" align="center">
+                <Text as="span" variant="medium-semibold" UNSAFE_className="nowrap">
+                  {money(quoteTotal(quote))}
+                </Text>
+                <Tooltip label="Includes item prices, setup fees and VAT">
+                  <IconButton icon={<IconInfoCircle />} aria-label="Price details" variant="tertiary" size="small" />
+                </Tooltip>
+              </Stack>,
+            ]}
+          />
+          <IconButton icon={<IconDuplicate />} aria-label={`Copy ${quote.number}`} variant="tertiary" size="small" onPress={() => toastQueue.info('Not part of this prototype')} />
           <IconButton
             icon={<IconTrash />}
             aria-label={`Delete ${quote.number}`}
@@ -71,38 +73,31 @@ export function QuoteRow({ quote }: { quote: Quote }) {
             tone="critical"
             size="small"
             isDisabled={quote.role === 'main' || !!quote.orderId}
-            onPress={() => {
-              deleteQuote(quote.id);
-              toastQueue.info(`${quote.number} deleted`);
-            }}
+            onPress={() => deleteQuote(quote.id)}
           />
+          <IconLinkButton href={href.quote(quote.id)} icon={<IconArrowRight />} aria-label={`Open ${quote.number}`} variant="tertiary" size="small" />
         </Stack>
       }
     >
       <Stack gap={12}>
-        <Text as="p" variant="small" tone="subtle">
-          {`Created on ${quote.createdAt} by ${quote.createdBy} · PO: ${quote.po}`}
-        </Text>
         {quote.items.map((item) => (
           <Stack key={item.id} gap={12} direction="horizontal" align="center">
             <ProductThumb />
-            <Stack gap={4} UNSAFE_className="flex-1">
-              <Text as="p" variant="medium-semibold">
+            <Stack gap={8} direction="horizontal" align="center" UNSAFE_className="flex-1">
+              <Text as="span" variant="medium-semibold">
                 {item.name}
               </Text>
-              <Stack gap={8} direction="horizontal" align="center">
-                <Text as="span" variant="small" tone="subtle">
-                  {item.sku}
-                </Text>
-                <Badge tone="success" size="small">
-                  Artwork review success
-                </Badge>
-              </Stack>
+              <Text as="span" variant="small" tone="subtle">
+                {item.sku}
+              </Text>
+              <Badge tone="success" size="small">
+                Artwork review success
+              </Badge>
             </Stack>
             <Text as="span" variant="medium">
               {item.quantity} x {item.unitPrice.toFixed(2)} / unit
             </Text>
-            <Text as="span" variant="medium-semibold">
+            <Text as="span" variant="medium">
               {money(itemTotal(item))}
             </Text>
           </Stack>
@@ -117,29 +112,25 @@ export function QuoteList() {
   const [query, setQuery] = useState('');
   const [applied, setApplied] = useState('');
 
-  const groups = useMemo(() => {
+  // Quotes in a batch are listed together (main first, then its clones), as in the Figma listing.
+  const quotes = useMemo(() => {
     const q = applied.trim().toLowerCase();
     const match = (quote: Quote) => !q || quote.number.toLowerCase().includes(q) || quote.po.toLowerCase().includes(q);
-    const result: { batchId: string | null; quotes: Quote[] }[] = [];
+    const out: Quote[] = [];
     const seen = new Set<string>();
     for (const quote of state.quotes) {
       if (quote.batchId) {
         if (seen.has(quote.batchId)) continue;
         seen.add(quote.batchId);
-        const qs = batchQuotes(quote.batchId).filter(match);
-        if (qs.length) result.push({ batchId: quote.batchId, quotes: qs });
-      } else if (match(quote)) {
-        result.push({ batchId: null, quotes: [quote] });
-      }
+        out.push(...batchQuotes(quote.batchId).filter(match));
+      } else if (match(quote)) out.push(quote);
     }
-    return result;
+    return out;
   }, [state.quotes, applied, batchQuotes]);
-
-  const total = groups.reduce((n, g) => n + g.quotes.length, 0);
 
   return (
     <Stack gap={16}>
-      <Select label="Store" aria-label="Select store" placeholder="Select store" defaultValue="np-ie" UNSAFE_style={{ maxWidth: 320 }}>
+      <Select aria-label="Select store" placeholder="Select store" UNSAFE_style={{ maxWidth: 320 }}>
         <SelectItem id="np-ie">National Pen IE Sandbox</SelectItem>
         <SelectItem id="np-us">National Pen US</SelectItem>
       </Select>
@@ -148,7 +139,7 @@ export function QuoteList() {
         <CardContent>
           <Stack gap={12} direction="horizontal" align="center" justify="space-between">
             <Stack gap={8} direction="horizontal" align="center">
-              <Text as="span" variant="body-semibold">
+              <Text as="span" variant="medium-semibold">
                 National Pen IE Sandbox Default Cart
               </Text>
               <Badge tone="info" size="small">
@@ -164,12 +155,10 @@ export function QuoteList() {
         <CardContent>
           <Stack gap={16}>
             <Stack gap={12} direction="horizontal" align="center" justify="space-between">
-              <Text as="h2" variant="title-6">
-                {total} CommerceHub quotes
+              <Text as="h2" variant="medium-semibold">
+                {quotes.length} CommerceHub quotes
               </Text>
-              <Button variant="primary" onPress={() => toastQueue.info('Create quote is out of scope for this prototype')}>
-                Create quote
-              </Button>
+              <Button variant="primary">Create quote</Button>
             </Stack>
             <Stack gap={8} direction="horizontal" align="end">
               <SearchField
@@ -189,62 +178,24 @@ export function QuoteList() {
               </Button>
             </Stack>
 
-            {groups.length === 0 && (
+            {quotes.length === 0 && (
               <div className="empty-state">
-                <Text as="p" variant="body-semibold">
+                <Text as="p" variant="medium-semibold">
                   No quotes match “{applied}”
-                </Text>
-                <Text as="p" variant="medium" tone="subtle">
-                  Try a different quote number or PO number.
                 </Text>
               </div>
             )}
 
-            {groups.map((g) =>
-              g.batchId ? <BatchGroup key={g.batchId} batchId={g.batchId} quotes={g.quotes} /> : (
-                <DisclosureGroup key={g.quotes[0].id}>
-                  <QuoteRow quote={g.quotes[0]} />
-                </DisclosureGroup>
-              ),
+            {quotes.length > 0 && (
+              <DisclosureGroup>
+                {quotes.map((q) => (
+                  <QuoteRow key={q.id} quote={q} />
+                ))}
+              </DisclosureGroup>
             )}
           </Stack>
         </CardContent>
       </Card>
     </Stack>
-  );
-}
-
-function BatchGroup({ batchId, quotes }: { batchId: string; quotes: Quote[] }) {
-  const { state } = useStore();
-  const batch = state.batches.find((b) => b.id === batchId);
-  const main = quotes.find((q) => q.role === 'main');
-  const clones = quotes.filter((q) => q.role === 'clone').length;
-  const ordered = quotes.filter((q) => q.orderId).length;
-  return (
-    <div className="batch-group">
-      <Stack gap={12}>
-        <Stack gap={12} direction="horizontal" align="center" justify="space-between">
-          <Stack gap={8} direction="horizontal" align="center">
-            <IconDuplicate tone="info" />
-            <Text as="span" variant="medium-semibold">
-              Batch cloned from {batch?.sourceNumber}
-            </Text>
-            <Text as="span" variant="small" tone="subtle">
-              1 main quote and {clones} {clones === 1 ? 'clone' : 'clones'} · {ordered} of {quotes.length} converted to orders
-            </Text>
-          </Stack>
-          {state.stage === 2 && main && (
-            <LinkButton href={href.batch(main.id)} variant="secondary" size="small">
-              Manage batch
-            </LinkButton>
-          )}
-        </Stack>
-        <DisclosureGroup>
-          {quotes.map((q) => (
-            <QuoteRow key={q.id} quote={q} />
-          ))}
-        </DisclosureGroup>
-      </Stack>
-    </div>
   );
 }

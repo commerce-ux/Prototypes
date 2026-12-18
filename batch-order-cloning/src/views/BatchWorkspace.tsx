@@ -9,6 +9,9 @@ import {
   IconButton,
   type Key,
   Link,
+  Menu,
+  MenuItem,
+  MenuRoot,
   ModalDialog,
   ModalDialogActions,
   ModalDialogBody,
@@ -23,21 +26,26 @@ import {
   TableHeaderCell,
   TableHeaderRow,
   Text,
+  TextField,
+  Tooltip,
   toastQueue,
 } from '@cimpress-ui/react';
-import { IconChevronLeft, IconTrash, IconUser, IconWarning } from '@cimpress-ui/react/icons';
+import { IconChevronLeft, IconInfoCircle, IconMenuMoreVertical, IconTrash, IconUser, IconWarning } from '@cimpress-ui/react/icons';
 import { useState } from 'react';
 import { AddressDrawer } from '../components/AddressDrawer';
 import { ProductThumb } from '../components/CustomerPanel';
 import { PaymentDialog } from '../components/PaymentDialog';
 import { ValidationDialog } from '../components/ValidationDialog';
 import { SHIPPING_METHODS, formatAddress, itemTotal, money, quoteTotal, type Quote } from '../data';
-import { href, navigate } from '../router';
+import { MetaRow } from '../components/MetaRow';
+import { here, href, navigate } from '../router';
 import { useStore } from '../store';
-import { ShippingMethodSelect } from './QuoteDetail';
+import { QuoteMeta, ShippingMethodSelect } from './QuoteDetail';
+
+const notInPrototype = () => toastQueue.info('Not part of this prototype');
 
 function missingText(q: Quote) {
-  if (!q.addressId && !q.shippingMethodId) return 'Shipping address and method are missing';
+  if (!q.addressId && !q.shippingMethodId) return 'Shipping address and method is missing';
   if (!q.addressId) return 'Shipping address is missing';
   if (!q.shippingMethodId) return 'Shipping method is missing';
   return null;
@@ -71,30 +79,10 @@ function BatchRow({
         title={quote.number}
         UNSAFE_className="flex-1"
         badge={
-          <Stack gap={4} direction="horizontal" align="center">
-            <Text as="span" variant="small" tone="subtle">
+          <Stack gap={8} direction="horizontal" align="center">
+            <Text as="span" variant="small">
               ({quote.items.length} items)
             </Text>
-            <Badge tone={quote.role === 'main' ? 'purple' : 'info'} size="small">
-              {quote.role === 'main' ? 'Main' : 'Clone'}
-            </Badge>
-          </Stack>
-        }
-        actions={
-          <Stack gap={12} direction="horizontal" align="center">
-            {address && (
-              <Stack gap={4} direction="horizontal" align="center">
-                <IconUser tone="subtle" />
-                <Text as="span" variant="small" tone="subtle" UNSAFE_className="row-meta">
-                  {formatAddress(address)}
-                </Text>
-              </Stack>
-            )}
-            {method && (
-              <Text as="span" variant="small" tone="subtle">
-                {method.arrival}
-              </Text>
-            )}
             {missing && (
               <Stack gap={4} direction="horizontal" align="center">
                 <IconWarning tone="warning" />
@@ -103,9 +91,39 @@ function BatchRow({
                 </Text>
               </Stack>
             )}
-            <Text as="span" variant="medium-semibold">
-              {money(quoteTotal(quote))}
-            </Text>
+          </Stack>
+        }
+        actions={
+          <Stack gap={12} direction="horizontal" align="center">
+            {!missing && (
+              <MetaRow
+                items={[
+                  { optional: true, node: <Text key="p" as="span" variant="small" UNSAFE_className="nowrap">
+                    PO: {quote.po}
+                  </Text> },
+                  <Stack key="a" gap={4} direction="horizontal" align="center">
+                    <IconUser tone="subtle" />
+                    <Text as="span" variant="small" UNSAFE_className="row-meta">
+                      {formatAddress(address)}
+                    </Text>
+                  </Stack>,
+                  <Text key="d" as="span" variant="small" UNSAFE_className="nowrap">
+                    {method?.arrival}
+                  </Text>,
+                  <Stack key="t" gap={4} direction="horizontal" align="center">
+                    <Text as="span" variant="medium-semibold" UNSAFE_className="nowrap">
+                      {money(quoteTotal(quote))}
+                    </Text>
+                    <Tooltip label="Includes item prices, charges, tax and shipping">
+                      <IconButton icon={<IconInfoCircle />} aria-label="Price details" variant="tertiary" size="small" />
+                    </Tooltip>
+                  </Stack>,
+                ]}
+              />
+            )}
+            <Badge tone="purple" size="small">
+              {quote.role === 'main' ? 'Main' : 'Clone'}
+            </Badge>
             <IconButton
               icon={<IconTrash />}
               aria-label={`Remove ${quote.number} from batch`}
@@ -113,23 +131,21 @@ function BatchRow({
               tone="critical"
               size="small"
               isDisabled={quote.role === 'main'}
-              onPress={() => {
-                deleteQuote(quote.id);
-                toastQueue.info(`${quote.number} removed from the batch`);
-              }}
+              onPress={() => deleteQuote(quote.id)}
             />
+            <IconButton icon={<IconMenuMoreVertical />} aria-label={`More actions for ${quote.number}`} variant="tertiary" size="small" onPress={notInPrototype} />
           </Stack>
         }
       >
         <Stack gap={16}>
           <Stack gap={16} direction={{ md: 'horizontal' }} align="start">
-            <Stack gap={8} UNSAFE_className="flex-1">
-              <Text as="span" variant="medium-semibold">
-                Shipping address <Text as="span" tone="critical">*</Text>
+            <Stack gap={4} UNSAFE_className="flex-1">
+              <Text as="span" variant="medium">
+                Add shipping address <Text as="span" tone="critical">*</Text>
               </Text>
               <Stack gap={8} direction="horizontal" align="center">
                 <Text as="p" variant="medium" tone={address ? 'base' : 'subtle'} UNSAFE_className="flex-1">
-                  {address ? formatAddress(address) : 'No address assigned'}
+                  {address ? formatAddress(address) : 'No address added'}
                 </Text>
                 <Button size="small" variant="secondary" onPress={onEditAddress}>
                   {address ? 'Change address' : 'Select address'}
@@ -137,21 +153,15 @@ function BatchRow({
               </Stack>
             </Stack>
             <Stack gap={4} UNSAFE_style={{ minWidth: 300 }}>
-              <ShippingMethodSelect
-                label="Shipping method and arrival date"
-                value={quote.shippingMethodId}
-                onChange={(v) => updateQuote(quote.id, { shippingMethodId: v })}
-              />
-              <div>
-                <Button
-                  variant="tertiary"
-                  size="small"
-                  isDisabled={!quote.shippingMethodId}
-                  onPress={() => quote.shippingMethodId && onSameForAll(quote.shippingMethodId)}
-                >
-                  Same for all
-                </Button>
-              </div>
+              <ShippingMethodSelect value={quote.shippingMethodId} onChange={(v) => updateQuote(quote.id, { shippingMethodId: v })} />
+              <Link
+                href={here()}
+                variant="small"
+                isDisabled={!quote.shippingMethodId}
+                onPress={() => quote.shippingMethodId && onSameForAll(quote.shippingMethodId)}
+              >
+                Same for all
+              </Link>
             </Stack>
           </Stack>
 
@@ -160,13 +170,19 @@ function BatchRow({
               <TableHeader>
                 <TableHeaderRow>
                   <TableHeaderCell columnKey="name">Item name</TableHeaderCell>
-                  <TableHeaderCell columnKey="price">Unit price</TableHeaderCell>
-                  <TableHeaderCell columnKey="qty" columnWidth={160}>
+                  <TableHeaderCell columnKey="price" columnWidth={160}>
+                    Unit price
+                  </TableHeaderCell>
+                  <TableHeaderCell columnKey="qty" columnWidth={130}>
                     Quantity
                   </TableHeaderCell>
-                  <TableHeaderCell columnKey="tax">Tax</TableHeaderCell>
-                  <TableHeaderCell columnKey="charges">Charges</TableHeaderCell>
-                  <TableHeaderCell columnKey="total" columnContentAlignment="end">
+                  <TableHeaderCell columnKey="tax" columnWidth={100}>
+                    Tax
+                  </TableHeaderCell>
+                  <TableHeaderCell columnKey="charges" columnWidth={120}>
+                    Charges
+                  </TableHeaderCell>
+                  <TableHeaderCell columnKey="total" columnWidth={180} columnContentAlignment="end">
                     Item total
                   </TableHeaderCell>
                 </TableHeaderRow>
@@ -187,9 +203,12 @@ function BatchRow({
                         </Stack>
                       </Stack>
                     </TableBodyCell>
-                    <TableBodyCell columnKey="price">{`${item.unitPrice.toFixed(2)} EUR / unit`}</TableBodyCell>
+                    <TableBodyCell columnKey="price">
+                      <TextField aria-label={`Unit price for ${item.name}`} value={item.unitPrice.toFixed(2)} suffix="EUR / unit" isReadOnly UNSAFE_style={{ width: 150 }} />
+                    </TableBodyCell>
                     <TableBodyCell columnKey="qty">
                       <NumberField
+                        UNSAFE_style={{ width: 130 }}
                         aria-label={`Quantity for ${item.name}`}
                         minValue={1}
                         value={item.quantity}
@@ -198,12 +217,33 @@ function BatchRow({
                         }
                       />
                     </TableBodyCell>
-                    <TableBodyCell columnKey="tax">{money(item.vat)}</TableBodyCell>
-                    <TableBodyCell columnKey="charges">{money(item.setupFee)}</TableBodyCell>
+                    <TableBodyCell columnKey="tax">
+                      <span className="nowrap">{money(item.vat)}</span>
+                    </TableBodyCell>
+                    <TableBodyCell columnKey="charges">
+                      <Stack gap={4} direction="horizontal" align="center">
+                        <span className="nowrap">{money(item.setupFee)}</span>
+                        <Tooltip label="Setup fee">
+                          <IconButton icon={<IconInfoCircle />} aria-label="Charges details" variant="tertiary" size="small" />
+                        </Tooltip>
+                      </Stack>
+                    </TableBodyCell>
                     <TableBodyCell columnKey="total">
-                      <Text as="span" variant="medium-semibold">
-                        {money(itemTotal(item))}
-                      </Text>
+                      <Stack gap={4} direction="horizontal" align="center" justify="end">
+                        <Text as="span" variant="medium-semibold" UNSAFE_className="nowrap">
+                          {money(itemTotal(item))}
+                        </Text>
+                        <Tooltip label="Unit price × quantity, plus tax and charges">
+                          <IconButton icon={<IconInfoCircle />} aria-label="Item total details" variant="tertiary" size="small" />
+                        </Tooltip>
+                        <MenuRoot>
+                          <IconButton icon={<IconMenuMoreVertical />} aria-label={`More actions for ${item.name}`} variant="tertiary" size="small" />
+                          <Menu align="end" onAction={notInPrototype}>
+                            <MenuItem id="price">Price override</MenuItem>
+                            <MenuItem id="charges">Charges override</MenuItem>
+                          </Menu>
+                        </MenuRoot>
+                      </Stack>
                     </TableBodyCell>
                   </TableBodyRow>
                 ))}
@@ -218,7 +258,7 @@ function BatchRow({
             <Button
               variant="secondary"
               isDisabled={missing ? { reason: missing } : false}
-              onPress={() => toastQueue.success(`${quote.number} saved`)}
+              onPress={notInPrototype}
             >
               Save changes
             </Button>
@@ -271,20 +311,17 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
       </Link>
       <Stack gap={8}>
         <Stack gap={8} direction="horizontal" align="center">
-          <CopyInline variant="body-semibold">{main.number}</CopyInline>
-          <Text as="span" variant="medium" tone="subtle">
+          <CopyInline variant="medium-semibold">{main.number}</CopyInline>
+          <Text as="span" variant="medium">
             ({main.items.length} items)
           </Text>
-          <Badge tone="purple">Main quote</Badge>
+          <Badge size="small">Main quote</Badge>
         </Stack>
-        <Text as="p" variant="small" tone="subtle">
-          Store: National Pen - IE - Production · Quote ID: 6aaa...a3df1 · Sales rep: j.appleseed@email.com · Order type: IE_MO_Mail · Customer PO number:{' '}
-          {main.po}
-        </Text>
+        <QuoteMeta quote={main} store="Goldstar US" poLabel="Customer PO number" />
       </Stack>
 
       <Callout tone="info">
-        {`This batch contains 1 main quote and ${clones} ${clones === 1 ? 'clone' : 'clones'}. All quotes have the same items and customer; each one becomes a separate order.`}
+        {`This batch contains 1 main quote and ${clones} ${clones === 1 ? 'clone' : 'clones'}.`}
       </Callout>
 
       <div className="toolbar">
@@ -296,13 +333,13 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
           >
             {`${selectedIds.length} items selected`}
           </Checkbox>
-          <Stack gap={8} direction="horizontal">
-            <Button size="small" variant="tertiary" isDisabled={!someSelected} onPress={() => setDrawerFor(selectedIds)}>
+          <Stack gap={16} direction="horizontal">
+            <Link href={here()} variant="small" isDisabled={!someSelected} onPress={() => setDrawerFor(selectedIds)}>
               Update address
-            </Button>
-            <Button
-              size="small"
-              variant="tertiary"
+            </Link>
+            <Link
+              href={here()}
+              variant="small"
               isDisabled={!someSelected}
               onPress={() => {
                 setBulkMethod(null);
@@ -310,7 +347,7 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
               }}
             >
               Update shipping method
-            </Button>
+            </Link>
           </Stack>
         </Stack>
       </div>
@@ -336,7 +373,6 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
                   quotes.map((x) => x.id),
                   { shippingMethodId: methodId },
                 );
-                toastQueue.success(`Shipping method applied to all ${quotes.length} quotes`);
               }}
             />
           ))}
@@ -345,21 +381,19 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
 
       <div className="sticky-footer">
         <Stack gap={12} direction="horizontal" align="center" justify="space-between">
-          <Text as="span" variant="medium">
-            Total cost of all quotes:{' '}
+          <Stack gap={4} direction="horizontal" align="center">
             <Text as="span" variant="medium-semibold">
-              {incomplete ? 'Yet to be calculated…' : money(quotes.reduce((s, q) => s + quoteTotal(q), 0))}
+              {`Total cost of all quotes: ${incomplete ? 'Yet to be calculated...' : money(quotes.reduce((s, q) => s + quoteTotal(q), 0))}`}
             </Text>
-          </Text>
+            <Tooltip label="Calculated once every quote has a shipping address and method">
+              <IconButton icon={<IconInfoCircle />} aria-label="About the total cost" variant="tertiary" size="small" />
+            </Tooltip>
+          </Stack>
           <Stack gap={8} direction="horizontal">
             <Button variant="secondary" onPress={() => navigate(href.quote(main.id))}>
               Cancel
             </Button>
-            <Button
-              variant="primary"
-              isDisabled={incomplete ? { reason: `${incomplete} ${incomplete === 1 ? 'quote is' : 'quotes are'} missing an address or shipping method` } : false}
-              onPress={() => setPaymentOpen(true)}
-            >
+            <Button variant="primary" onPress={() => setPaymentOpen(true)}>
               Proceed to payment method selection
             </Button>
           </Stack>
@@ -374,7 +408,6 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
         onConfirm={(addressId) => {
           if (!drawerFor) return;
           updateQuotes(drawerFor, { addressId });
-          if (drawerFor.length > 1) toastQueue.success(`Address applied to ${drawerFor.length} quotes`);
         }}
       />
 
@@ -398,7 +431,6 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
                 isDisabled={!bulkMethod}
                 onPress={() => {
                   if (bulkMethod) updateQuotes(selectedIds, { shippingMethodId: bulkMethod });
-                  toastQueue.success(`Shipping method updated for ${selectedIds.length} quotes`);
                   close();
                 }}
               >
@@ -420,8 +452,7 @@ export function BatchWorkspace({ mainId }: { mainId: string }) {
           setDrawerFor([quoteId]);
         }}
         onPlace={() => {
-          const created = placeOrders(quotes.map((q) => q.id));
-          toastQueue.success(`${created.length} orders placed as a batch`);
+          placeOrders(quotes.map((q) => q.id));
           navigate(href.orders());
         }}
       />

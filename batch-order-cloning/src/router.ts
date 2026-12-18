@@ -38,3 +38,6 @@ export function useRoute(): Route {
   }, []);
   return route;
 }
+
+/** Current route, for links that only trigger an action (keeps the page where it is). */
+export const here = () => window.location.hash || href.quotes();

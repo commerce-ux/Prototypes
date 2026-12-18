@@ -36,7 +36,7 @@ export function PaymentMethodRadios({
     <RadioGroup label={label} value={value} onChange={onChange} isRequired>
       {PAYMENT_METHODS.map((p) => (
         <Radio key={p.id} value={p.id}>
-          {`${p.label} · ${p.description}`}
+          {p.label}
         </Radio>
       ))}
     </RadioGroup>
@@ -77,40 +77,33 @@ export function PaymentDialog({ isOpen, onOpenChange, quotes, onConfirm }: Props
 
               <DisclosureGroup allowsMultipleExpanded={false} defaultExpandedKeys={same ? [] : [quotes[0]?.id]}>
                 {quotes.map((q) => {
-                  const method = same ? sharedMethod : perQuote[q.id];
-                  const label = PAYMENT_METHODS.find((p) => p.id === method)?.label;
                   const ship = SHIPPING_METHODS.find((m) => m.id === q.shippingMethodId);
                   return (
                     <Disclosure
                       key={q.id}
                       id={q.id}
                       title={q.number}
-                      badge={<Badge tone={q.role === 'main' ? 'purple' : 'info'} size="small">{q.role === 'main' ? 'Main' : 'Clone'}</Badge>}
                       actions={
                         <Stack gap={12} direction="horizontal" align="center">
-                          <Text as="span" variant="small" tone={label ? 'subtle' : 'warning'}>
-                            {label ?? 'Payment method not selected'}
-                          </Text>
                           <Text as="span" variant="medium-semibold">
                             {money(quoteTotal(q))}
                           </Text>
+                          <Badge tone="purple" size="small">
+                            {q.role === 'main' ? 'Main' : 'Clone'}
+                          </Badge>
                         </Stack>
                       }
                     >
                       <Stack gap={12}>
                         <Stack gap={4}>
                           <Text as="p" variant="medium">
-                            Shipped to: {formatAddress(getAddress(q.addressId))}
+                            Shipped to: {formatAddress(getAddress(q.addressId)) || '--'}
                           </Text>
                           <Text as="p" variant="medium">
-                            Estimated date of arrival: {ship?.arrival} ({ship?.label})
+                            Estimated date of arrival {ship?.arrival ?? '--'}
                           </Text>
                         </Stack>
-                        {same ? (
-                          <Text as="p" variant="small" tone="subtle">
-                            Uses the payment method selected for all quotes.
-                          </Text>
-                        ) : (
+                        {!same && (
                           <PaymentMethodRadios value={perQuote[q.id] ?? null} onChange={(v) => setPerQuote((p) => ({ ...p, [q.id]: v }))} />
                         )}
                       </Stack>
@@ -138,7 +131,7 @@ export function PaymentDialog({ isOpen, onOpenChange, quotes, onConfirm }: Props
                 onConfirm();
               }}
             >
-              Confirm and validate
+              Confirm
             </Button>
           </ModalDialogActions>
         </>

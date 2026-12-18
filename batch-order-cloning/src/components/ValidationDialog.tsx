@@ -1,24 +1,15 @@
-import {
-  Button,
-  IconButton,
-  Link,
-  ModalDialog,
-  ModalDialogActions,
-  ModalDialogBody,
-  Stack,
-  Text,
-  Tooltip,
-} from '@cimpress-ui/react';
+import { Button, IconButton, ModalDialog, ModalDialogActions, ModalDialogBody, Stack, Text, Tooltip } from '@cimpress-ui/react';
 import {
   IconCheckCircleFill,
   IconChevronLeft,
   IconChevronRight,
   IconInfoCircle,
+  IconQuestionCircle,
+  IconWarning,
   IconWarningCircleFill,
 } from '@cimpress-ui/react/icons';
 import { useEffect, useState } from 'react';
-import { ADDRESS_MAX_LENGTH, isAddressTooLong, type Quote } from '../data';
-import { href } from '../router';
+import { ADDRESS_MAX_LENGTH, isAddressTooLong, type Address, type Quote } from '../data';
 import { useStore } from '../store';
 
 const CHECKS = [
@@ -27,7 +18,7 @@ const CHECKS = [
   'Billing address complete',
   'Shipping',
   'Promised arrival',
-  'Final pricing',
+  'Final Pricing',
   'Payment',
   'Shipping address is too long',
   'Has order number',
@@ -35,6 +26,15 @@ const CHECKS = [
   'Shipping address valid',
   'Billing address valid',
 ];
+
+function failures(q: Quote, address: Address | undefined): Record<string, string> {
+  const f: Record<string, string> = {};
+  if (!address) f['Shipping address complete'] = 'Add a shipping address to this quote.';
+  if (!q.shippingMethodId) f['Shipping'] = 'Select a shipping method for this quote.';
+  if (!q.paymentMethodId) f['Payment'] = 'Select a payment method for this quote.';
+  if (isAddressTooLong(address)) f['Shipping address is too long'] = `The street line must be ${ADDRESS_MAX_LENGTH} characters or fewer.`;
+  return f;
+}
 
 interface Props {
   isOpen: boolean;
@@ -47,12 +47,13 @@ interface Props {
 export function ValidationDialog({ isOpen, onOpenChange, quoteIds, onPlace, onFix }: Props) {
   const { getQuote, getAddress } = useStore();
   const quotes = quoteIds.map(getQuote).filter(Boolean) as Quote[];
-  const failing = quotes.filter((q) => isAddressTooLong(getAddress(q.addressId)));
+  const results = quotes.map((q) => failures(q, getAddress(q.addressId)));
+  const failingCount = results.filter((r) => Object.keys(r).length > 0).length;
   const [index, setIndex] = useState(0);
 
   useEffect(() => {
     if (isOpen) {
-      const firstFail = quotes.findIndex((q) => failing.includes(q));
+      const firstFail = results.findIndex((r) => Object.keys(r).length > 0);
       setIndex(firstFail >= 0 ? firstFail : 0);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -60,33 +61,25 @@ export function ValidationDialog({ isOpen, onOpenChange, quoteIds, onPlace, onFi
 
   const current = quotes[index];
   if (!current) return null;
-  const currentFails = failing.includes(current);
+  const currentFails = results[index];
+  const addressIssue = !!(currentFails['Shipping address complete'] || currentFails['Shipping address is too long']);
   const multi = quotes.length > 1;
-  const summary = failing.length
-    ? `Validation failed for ${failing.length}/${quotes.length} ${quotes.length === 1 ? 'quote' : 'quotes'}`
-    : `All ${quotes.length} ${quotes.length === 1 ? 'quote' : 'quotes'} passed validation`;
 
   return (
-    <ModalDialog title={`Checkout validation for ${current.number}`} isOpen={isOpen} onOpenChange={onOpenChange} size="medium">
+    <ModalDialog title={`Checkout Validation for ${current.number}`} isOpen={isOpen} onOpenChange={onOpenChange} size="medium">
       {({ close }) => (
         <>
           <ModalDialogBody>
             <Stack gap={12}>
               <Stack gap={8} direction="horizontal" align="center" justify="space-between">
                 <Stack gap={8} direction="horizontal" align="center">
-                  {currentFails ? <IconWarningCircleFill tone="critical" /> : <IconCheckCircleFill tone="success" />}
-                  <Link href={href.quote(current.id)} variant="medium" onPress={close}>
-                    {current.number}
-                  </Link>
-                  <Text as="span" variant="small" tone={failing.length ? 'critical' : 'success'}>
-                    · {summary}
+                  {Object.keys(currentFails).length ? <IconWarning tone="critical" /> : <IconCheckCircleFill tone="success" />}
+                  <Text as="span" variant="small" tone="subtle">
+                    {`Validation failed for ${failingCount}/${quotes.length} ${quotes.length === 1 ? 'quote' : 'quotes'}`}
                   </Text>
                 </Stack>
                 {multi && (
                   <Stack gap={8} direction="horizontal" align="center">
-                    <Text as="span" variant="small" tone="subtle">
-                      {index + 1} of {quotes.length}
-                    </Text>
                     <IconButton
                       icon={<IconChevronLeft />}
                       aria-label="Previous quote"
@@ -109,22 +102,23 @@ export function ValidationDialog({ isOpen, onOpenChange, quoteIds, onPlace, onFi
 
               <div>
                 {CHECKS.map((check) => {
-                  const failed = currentFails && check === 'Shipping address is too long';
+                  const reason = currentFails[check];
                   return (
-                    <div key={check} className="check-row" data-failed={failed}>
+                    <div key={check} className="check-row" data-failed={!!reason}>
                       <Stack gap={8} direction="horizontal" align="center">
-                        {failed ? <IconWarningCircleFill tone="critical" /> : <IconCheckCircleFill tone="success" />}
-                        <Text as="span" variant="body" UNSAFE_className="flex-1">
+                        {reason ? <IconWarningCircleFill tone="critical" /> : <IconCheckCircleFill tone="success" />}
+                        <Text as="span" variant="medium" UNSAFE_className="flex-1">
                           {check}
                         </Text>
-                        {failed && (
-                          <Text as="span" variant="small" tone="critical">
-                            Street line must be {ADDRESS_MAX_LENGTH} characters or fewer
-                          </Text>
-                        )}
-                        <Tooltip label={failed ? 'Update the shipping address for this quote.' : 'Check passed.'}>
-                          <IconButton icon={<IconInfoCircle />} aria-label={`About ${check}`} variant="tertiary" size="small" />
+                        <Tooltip label={reason ?? 'Check passed.'}>
+                          <IconButton
+                            icon={reason ? <IconWarning tone="critical" /> : <IconInfoCircle />}
+                            aria-label={`About ${check}`}
+                            variant="tertiary"
+                            size="small"
+                          />
                         </Tooltip>
+                        <IconButton icon={<IconQuestionCircle />} aria-label={`Help for ${check}`} variant="tertiary" size="small" />
                       </Stack>
                     </div>
                   );
@@ -133,7 +127,7 @@ export function ValidationDialog({ isOpen, onOpenChange, quoteIds, onPlace, onFi
             </Stack>
           </ModalDialogBody>
           <ModalDialogActions>
-            {currentFails && (
+            {addressIssue && (
               <Button
                 variant="secondary"
                 onPress={() => {
@@ -149,7 +143,7 @@ export function ValidationDialog({ isOpen, onOpenChange, quoteIds, onPlace, onFi
             </Button>
             <Button
               variant="primary"
-              isDisabled={failing.length ? { reason: 'Fix the failed checks before placing orders' } : false}
+              isDisabled={failingCount ? { reason: 'Fix the failed checks before placing orders' } : false}
               onPress={() => {
                 close();
                 onPlace();
