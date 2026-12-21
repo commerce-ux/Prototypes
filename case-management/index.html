@@ -32,7 +32,7 @@
     .kv { display: grid; grid-template-columns: minmax(96px, 140px) minmax(0, 1fr); gap: var(--cim-space-8) var(--cim-space-16); align-items: baseline; }
     .wrap { overflow-wrap: anywhere; }
     .pre { white-space: pre-wrap; }
-    .nowrap { white-space: nowrap; }
+    .nowrap, .nowrap * { white-space: nowrap; }
     .bubble { background: var(--cim-bg-subtle); border-radius: var(--cim-radius-8); padding: var(--cim-space-12); }
     .bubble-mine { background: var(--cim-bg-accent-subtle); }
     .thumb { width: 44px; height: 44px; border-radius: var(--cim-radius-6); object-fit: cover; background: var(--cim-bg-muted); display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
@@ -80,7 +80,7 @@
       UNSTABLE_Page, UNSTABLE_PageHeader, UNSTABLE_PageContent,
       Callout, Alert, Button, IconButton, Stack, Text, Card, CardContent, CardHeader, Divider, Link, Badge,
       Tabs, TabList, Tab, TabPanels, TabPanel, Breadcrumbs, BreadcrumbItem,
-      TextField, TextArea, Select, SelectItem, SearchField, CopyInline, Checkbox, CheckboxGroup, FileTrigger,
+      TextField, TextArea, Select, SelectItem, ComboBox, ComboBoxItem, SearchField, CopyInline, Checkbox, CheckboxGroup, FileTrigger,
       MenuRoot, Menu, MenuItem, ToastRegion, toastQueue,
       ModalDialog, ModalDialogBody, ModalDialogActions, ToggleButtonGroup, ToggleButton, Disclosure, AlertDialog, AlertDialogBody, AlertDialogActions,
       Drawer, DrawerBody, DrawerActions,
@@ -97,24 +97,20 @@
     /* ====================================================================
        REFERENCE DATA
        ==================================================================== */
-    const STORAGE_KEY = 'np-cases-v3.1';
+    const STORAGE_KEY = 'np-cases-v4';
     const ME_KEY = 'np-cases-me';
     const HOUR = 3600000, DAY = 86400000;
 
-    const TEAMS = ['Customer Care', 'Finance', 'Production Support', 'Logistics'];
+    const TEAMS = ['Customer Care', 'Production Support', 'Finance'];
     const AGENTS = [
-      { id: 'jm', name: 'John Murphy', email: 'john.murphy@nationalpen.example', team: 'Customer Care', role: 'Care agent',
-        flow: 'Create a case from an order', steps: 'Search for order NPDEV_W8D2XK5P, tick the mugs, then Create case. Add a first task for Finance or Production Support.' },
-      { id: 'pn', name: 'Priya Nair', email: 'priya.nair@nationalpen.example', team: 'Customer Care', role: 'Care agent',
-        flow: 'Pick up from the queue and hand off', steps: 'Open Case management → Team queue. Assign CASE-10022 to yourself, then move it to Logistics.' },
-      { id: 'ko', name: 'Kelly O’Brien', email: 'kelly.obrien@nationalpen.example', team: 'Finance', role: 'Finance agent',
-        flow: 'Claim and finish a refund task', steps: 'Open Team tasks. Assign the refund on CASE-10021 to yourself, reply with the refund reference and close the task.' },
-      { id: 'mw', name: 'Marcus Weber', email: 'marcus.weber@nationalpen.example', team: 'Production Support', role: 'Production support',
-        flow: 'Work a reprint task', steps: 'Open My tasks and update the reprint on CASE-10025. Add a photo of the new proof.' },
-      { id: 'ab', name: 'Aoife Byrne', email: 'aoife.byrne@nationalpen.example', team: 'Logistics', role: 'Logistics agent',
-        flow: 'Receive a handoff', steps: 'After Priya moves CASE-10022 to Logistics, find it in your Team queue and assign it to yourself.' },
+      { id: 'ew', name: 'Emma Walsh', email: 'emma.walsh@nationalpen.example', team: 'Customer Care', role: 'Care agent',
+        flow: 'Oversees case completion and customer communication', steps: 'Search for order NPDEV_W8D2XK5P, tick the mugs and create a complaint. Add a task for Production Support.' },
+      { id: 'of', name: 'Owen Fitzgerald', email: 'owen.fitzgerald@nationalpen.example', team: 'Production Support', role: 'Production support',
+        flow: 'Investigates customer complaints', steps: 'Open Team tasks, assign a task to yourself, add your findings and close it.' },
+      { id: 'hb', name: 'Hannah Byrne', email: 'hannah.byrne@nationalpen.example', team: 'Finance', role: 'Finance agent',
+        flow: 'Provides a resolution', steps: 'Claim the refund task on CASE-10021, reply with the refund reference and close it.' },
       { id: 'tb', name: 'Tanishq Bhatia', email: 'tanishq.bhatia@nationalpen.example', team: 'Customer Care', role: 'Care supervisor', supervisor: true,
-        flow: 'Oversee queues and reopen', steps: 'See every team’s queue, assign cases to people and reopen the closed CASE-10024.' },
+        flow: 'Oversees every team’s queue', steps: 'Assign unassigned cases to people, move cases between teams and reopen the closed CASE-10024.' },
     ];
     const agent = (id) => AGENTS.find((a) => a.id === id);
     const nameOf = (id) => (id ? (agent(id)?.name || id) : 'Unassigned');
@@ -127,14 +123,13 @@
     const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
     const PRIO_TONE = { Low: 'base', Medium: 'info', High: 'warning', Critical: 'critical' };
     const CASE_TYPES = ['Complaint', 'Enquiry', 'Request', 'Feedback'];
+    const ENABLED_TYPES = ['Complaint'], ENABLED_CATS = ['Product quality'], ENABLED_SUBS = ['Damaged Product', 'Printing Issue'];
     const CATEGORIES = {
+      'Product quality': ['Damaged Product', 'Printing Issue', 'Wrong colours', 'Defective product'],
       'Delivery': ['Damaged in transit', 'Late delivery', 'Missing items', 'Wrong address'],
-      'Product quality': ['Print smudged or faded', 'Wrong colours', 'Defective product'],
       'Order': ['Wrong item sent', 'Wrong quantity'],
       'Billing': ['Charged twice', 'Refund not received', 'Invoice error'],
     };
-    const ACTIONS = { 'Refund': 'Finance', 'Credit note': 'Finance', 'Reprint': 'Production Support', 'Check with fulfiller': 'Production Support', 'Track shipment': 'Logistics', 'Redeliver': 'Logistics', 'Other': '' };
-    const SUGGEST = { 'Damaged in transit': 'Check with fulfiller', 'Late delivery': 'Track shipment', 'Missing items': 'Track shipment', 'Wrong address': 'Redeliver', 'Print smudged or faded': 'Reprint', 'Wrong colours': 'Reprint', 'Defective product': 'Reprint', 'Wrong item sent': 'Reprint', 'Wrong quantity': 'Reprint', 'Charged twice': 'Refund', 'Refund not received': 'Refund', 'Invoice error': 'Credit note' };
     const DUE = { today: ['Today', 0.3], tomorrow: ['Tomorrow', 1], d3: ['In 3 days', 3], week: ['In a week', 7] };
 
     const CUSTOMERS = {
@@ -176,36 +171,36 @@
     function seed() {
       const n = Date.now();
       const cases = [
-        { id: 'CASE-10021', title: 'Damaged in transit – NPDEV_7H2KQ4MZ (1 item)', titleEdited: false, type: 'Complaint', category: 'Delivery', sub: 'Damaged in transit', priority: 'High', status: 'In Progress', team: 'Customer Care', owner: 'pn', createdBy: 'jm', createdAt: n - 2 * DAY, updatedAt: n - 3 * HOUR, customer: 'rb', order: 'NPDEV_7H2KQ4MZ', items: ['7h2-1'],
+        { id: 'CASE-10021', title: 'Damaged Product – NPDEV_7H2KQ4MZ (1 item)', titleEdited: false, type: 'Complaint', category: 'Product quality', sub: 'Damaged Product', priority: 'High', status: 'In Progress', team: 'Customer Care', owner: 'ew', createdBy: 'ew', createdAt: n - 2 * DAY, updatedAt: n - 3 * HOUR, customer: 'rb', order: 'NPDEV_7H2KQ4MZ', items: ['7h2-1'],
           description: 'About 40 of the 250 bottles arrived dented. One corner of the outer box was crushed. The customer wants a refund for the 40 damaged bottles.',
-          files: [{ id: 'f1', name: 'dented-bottles-1.jpg', size: 482000, kind: 'image', by: 'jm', at: n - 2 * DAY }, { id: 'f2', name: 'dented-bottles-2.jpg', size: 455000, kind: 'image', by: 'jm', at: n - 2 * DAY }, { id: 'f3', name: 'outer-box.jpg', size: 390000, kind: 'image', by: 'jm', at: n - 2 * DAY }],
-          comments: [{ by: 'pn', at: n - 4 * HOUR, text: 'Spoke to Ravi. He’s happy with a refund for the 40 bottles, no reprint needed.' }],
-          events: [ev(n - 2 * DAY, 'jm', 'created', 'opened the case from a phone call'), ev(n - 2 * DAY, 'jm', 'team', 'assigned the case to Customer Care'), ev(n - 2 * DAY + HOUR, 'pn', 'claim', 'assigned the case to themselves'),
-            ev(n - 2 * DAY + HOUR, 'pn', 'status', 'changed the status from Open to In Progress'), ev(n - 2 * DAY + 2 * HOUR, 'pn', 'task-created', 'created TASK-20031 Check with fulfiller for Production Support', { task: 'TASK-20031' }),
-            ev(n - 2 * DAY + 3 * HOUR, 'mw', 'task-claim', 'assigned TASK-20031 to themselves', { task: 'TASK-20031' }), ev(n - DAY, 'mw', 'task-closed', 'closed TASK-20031', { task: 'TASK-20031', note: 'Carrier confirmed transit damage. Claim CLM-55821 raised with DPD.' }),
-            ev(n - 4 * HOUR, 'pn', 'comment', 'added a comment'), ev(n - 3 * HOUR, 'pn', 'task-created', 'created TASK-20032 Refund for Finance', { task: 'TASK-20032' })] },
-        { id: 'CASE-10022', title: 'Late delivery – NPDEV_K4N7TR2C', titleEdited: false, type: 'Complaint', category: 'Delivery', sub: 'Late delivery', priority: 'High', status: 'Open', team: 'Customer Care', owner: null, createdBy: 'jm', createdAt: n - 50 * 60000, updatedAt: n - 50 * 60000, customer: 'lc', order: 'NPDEV_K4N7TR2C', items: [],
+          files: [{ id: 'f1', name: 'dented-bottles-1.jpg', size: 482000, kind: 'image', by: 'ew', at: n - 2 * DAY }, { id: 'f2', name: 'dented-bottles-2.jpg', size: 455000, kind: 'image', by: 'ew', at: n - 2 * DAY }, { id: 'f3', name: 'outer-box.jpg', size: 390000, kind: 'image', by: 'ew', at: n - 2 * DAY }],
+          comments: [{ by: 'ew', at: n - 4 * HOUR, text: 'Spoke to Ravi. He’s happy with a refund for the 40 bottles, no reprint needed.' }],
+          events: [ev(n - 2 * DAY, 'ew', 'created', 'opened the case from a phone call'), ev(n - 2 * DAY, 'ew', 'team', 'assigned the case to Customer Care'), ev(n - 2 * DAY + HOUR, 'ew', 'claim', 'assigned the case to themselves'),
+            ev(n - 2 * DAY + HOUR, 'ew', 'status', 'changed the status from Open to In Progress'), ev(n - 2 * DAY + 2 * HOUR, 'ew', 'task-created', 'created TASK-20031 Check with fulfiller for Production Support', { task: 'TASK-20031' }),
+            ev(n - 2 * DAY + 3 * HOUR, 'of', 'task-claim', 'assigned TASK-20031 to themselves', { task: 'TASK-20031' }), ev(n - DAY, 'of', 'task-closed', 'closed TASK-20031', { task: 'TASK-20031', note: 'Carrier confirmed transit damage. Claim CLM-55821 raised with DPD.' }),
+            ev(n - 4 * HOUR, 'ew', 'comment', 'added a comment'), ev(n - 3 * HOUR, 'ew', 'task-created', 'created TASK-20032 Refund for Finance', { task: 'TASK-20032' })] },
+        { id: 'CASE-10022', title: 'Late delivery – NPDEV_K4N7TR2C', titleEdited: false, type: 'Complaint', category: 'Delivery', sub: 'Late delivery', priority: 'High', status: 'Open', team: 'Customer Care', owner: null, createdBy: 'ew', createdAt: n - 50 * 60000, updatedAt: n - 50 * 60000, customer: 'lc', order: 'NPDEV_K4N7TR2C', items: [],
           description: 'The lanyards are still in transit and the conference is on Friday. Laura needs to know today whether they will arrive by Thursday.', files: [], comments: [],
-          events: [ev(n - 50 * 60000, 'jm', 'created', 'opened the case from a phone call'), ev(n - 50 * 60000, 'jm', 'team', 'assigned the case to Customer Care (unassigned)')] },
-        { id: 'CASE-10023', title: 'Charged twice – NPDEV_P9X3MV6B', titleEdited: false, type: 'Complaint', category: 'Billing', sub: 'Charged twice', priority: 'Medium', status: 'Waiting For Customer', team: 'Finance', owner: 'ko', createdBy: 'pn', createdAt: n - 3 * DAY, updatedAt: n - DAY, customer: 'pd', order: 'NPDEV_P9X3MV6B', items: [],
-          description: 'The shipping fee of €39.98 was charged twice. We asked Patrick for the bank statement.', files: [{ id: 'f4', name: 'invoice-NPDEV_P9X3MV6B.pdf', size: 128000, kind: 'file', by: 'pn', at: n - 3 * DAY }], comments: [],
-          events: [ev(n - 3 * DAY, 'pn', 'created', 'opened the case from a web email'), ev(n - 3 * DAY, 'pn', 'team', 'assigned the case to Customer Care'), ev(n - 3 * DAY + HOUR, 'pn', 'handoff', 'moved the case from Customer Care to Finance'), ev(n - 2 * DAY, 'ko', 'claim', 'assigned the case to themselves'), ev(n - DAY, 'ko', 'status', 'changed the status from In Progress to Waiting For Customer')] },
-        { id: 'CASE-10024', title: 'Product question – NPDEV_B5M1ZC8H', titleEdited: false, type: 'Enquiry', category: '', sub: '', priority: 'Low', status: 'Closed', team: 'Customer Care', owner: 'jm', createdBy: 'jm', createdAt: n - 6 * DAY, updatedAt: n - 3 * DAY, customer: 'so', order: 'NPDEV_B5M1ZC8H', items: ['b5m-1'],
+          events: [ev(n - 50 * 60000, 'ew', 'created', 'opened the case from a phone call'), ev(n - 50 * 60000, 'ew', 'team', 'assigned the case to Customer Care (unassigned)')] },
+        { id: 'CASE-10023', title: 'Charged twice – NPDEV_P9X3MV6B', titleEdited: false, type: 'Complaint', category: 'Billing', sub: 'Charged twice', priority: 'Medium', status: 'Waiting For Customer', team: 'Finance', owner: 'hb', createdBy: 'ew', createdAt: n - 3 * DAY, updatedAt: n - DAY, customer: 'pd', order: 'NPDEV_P9X3MV6B', items: [],
+          description: 'The shipping fee of €39.98 was charged twice. We asked Patrick for the bank statement.', files: [{ id: 'f4', name: 'invoice-NPDEV_P9X3MV6B.pdf', size: 128000, kind: 'file', by: 'ew', at: n - 3 * DAY }], comments: [],
+          events: [ev(n - 3 * DAY, 'ew', 'created', 'opened the case from a web email'), ev(n - 3 * DAY, 'ew', 'team', 'assigned the case to Customer Care'), ev(n - 3 * DAY + HOUR, 'ew', 'handoff', 'moved the case from Customer Care to Finance'), ev(n - 2 * DAY, 'hb', 'claim', 'assigned the case to themselves'), ev(n - DAY, 'hb', 'status', 'changed the status from In Progress to Waiting For Customer')] },
+        { id: 'CASE-10024', title: 'Product question – NPDEV_B5M1ZC8H', titleEdited: false, type: 'Enquiry', category: '', sub: '', priority: 'Low', status: 'Closed', team: 'Customer Care', owner: 'ew', createdBy: 'ew', createdAt: n - 6 * DAY, updatedAt: n - 3 * DAY, customer: 'so', order: 'NPDEV_B5M1ZC8H', items: ['b5m-1'],
           description: 'Siobhán asked whether the Newport gel pens can be refilled. Answered by phone: yes, with standard G2 refills.', files: [], comments: [],
-          events: [ev(n - 6 * DAY, 'jm', 'created', 'opened the case from a phone call'), ev(n - 6 * DAY, 'jm', 'claim', 'assigned the case to themselves'), ev(n - 3 * DAY, 'jm', 'closed', 'closed the case', { note: 'Answered by phone.' })] },
-        { id: 'CASE-10025', title: 'Print smudged or faded – NPDEV_R2T8LQ9J (1 item)', titleEdited: false, type: 'Complaint', category: 'Product quality', sub: 'Print smudged or faded', priority: 'Critical', status: 'In Progress', team: 'Production Support', owner: 'mw', createdBy: 'tb', createdAt: n - DAY, updatedAt: n - 5 * HOUR, customer: 'mj', order: 'NPDEV_R2T8LQ9J', items: ['r2t-1'],
+          events: [ev(n - 6 * DAY, 'ew', 'created', 'opened the case from a phone call'), ev(n - 6 * DAY, 'ew', 'claim', 'assigned the case to themselves'), ev(n - 3 * DAY, 'ew', 'closed', 'closed the case', { note: 'Answered by phone.' })] },
+        { id: 'CASE-10025', title: 'Printing Issue – NPDEV_R2T8LQ9J (1 item)', titleEdited: false, type: 'Complaint', category: 'Product quality', sub: 'Printing Issue', priority: 'Critical', status: 'In Progress', team: 'Production Support', owner: 'of', createdBy: 'tb', createdAt: n - DAY, updatedAt: n - 5 * HOUR, customer: 'mj', order: 'NPDEV_R2T8LQ9J', items: ['r2t-1'],
           description: 'All 500 notebooks have a smudged logo. The customer’s event is next Tuesday.', files: [{ id: 'f5', name: 'notebook-front.jpg', size: 610000, kind: 'image', by: 'tb', at: n - DAY }], comments: [],
-          events: [ev(n - DAY, 'tb', 'created', 'opened the case from a web email'), ev(n - DAY, 'tb', 'team', 'assigned the case to Production Support'), ev(n - DAY, 'tb', 'owner', 'assigned the case to Marcus Weber'), ev(n - DAY + 60000, 'tb', 'task-created', 'created TASK-20035 Reprint for Production Support, assigned to Marcus Weber', { task: 'TASK-20035' })] },
-        { id: 'CASE-10026', title: 'Wrong address – NPDEV_3J1V355C', titleEdited: false, type: 'Request', category: '', sub: '', priority: 'Low', status: 'Open', team: 'Customer Care', owner: null, createdBy: 'pn', createdAt: n - 3 * HOUR, updatedAt: n - 3 * HOUR, customer: 'rb', order: 'NPDEV_3J1V355C', items: [],
+          events: [ev(n - DAY, 'tb', 'created', 'opened the case from a web email'), ev(n - DAY, 'tb', 'team', 'assigned the case to Production Support'), ev(n - DAY, 'tb', 'owner', 'assigned the case to Owen Fitzgerald'), ev(n - DAY + 60000, 'tb', 'task-created', 'created TASK-20035 Reprint for Production Support, assigned to Owen Fitzgerald', { task: 'TASK-20035' })] },
+        { id: 'CASE-10026', title: 'Wrong address – NPDEV_3J1V355C', titleEdited: false, type: 'Request', category: '', sub: '', priority: 'Low', status: 'Open', team: 'Customer Care', owner: null, createdBy: 'ew', createdAt: n - 3 * HOUR, updatedAt: n - 3 * HOUR, customer: 'rb', order: 'NPDEV_3J1V355C', items: [],
           description: 'Ravi wants the order delivered to the Cork office instead of Dublin.', files: [], comments: [],
-          events: [ev(n - 3 * HOUR, 'pn', 'created', 'opened the case from a web email'), ev(n - 3 * HOUR, 'pn', 'team', 'assigned the case to Customer Care (unassigned)')] },
+          events: [ev(n - 3 * HOUR, 'ew', 'created', 'opened the case from a web email'), ev(n - 3 * HOUR, 'ew', 'team', 'assigned the case to Customer Care (unassigned)')] },
       ];
       const tasks = [
-        { id: 'TASK-20031', caseId: 'CASE-10021', action: 'Check with fulfiller', team: 'Production Support', assignee: 'mw', status: 'Closed', priority: 'High', due: n - DAY, createdBy: 'pn', createdAt: n - 2 * DAY + 2 * HOUR, instructions: 'Please check with the fulfiller whether the damage happened in production or in transit.', files: [],
-          responses: [{ by: 'mw', at: n - DAY - HOUR, text: 'Carrier confirmed transit damage. Claim CLM-55821 raised with DPD.' }], closedBy: 'mw', closedAt: n - DAY },
-        { id: 'TASK-20032', caseId: 'CASE-10021', action: 'Refund', team: 'Finance', assignee: null, status: 'Open', priority: 'High', due: n + 6 * HOUR, createdBy: 'pn', createdAt: n - 3 * HOUR, instructions: 'Refund 40 damaged bottles: 40 × €7.45 = €298.00 to the original card.', amount: '298.00', files: [], responses: [] },
-        { id: 'TASK-20035', caseId: 'CASE-10025', action: 'Reprint', team: 'Production Support', assignee: 'mw', status: 'In Progress', priority: 'Critical', due: n + DAY, createdBy: 'tb', createdAt: n - DAY + 60000, instructions: 'Reprint all 500 notebooks and ship express. The artwork file is fine; it was a press issue.', files: [],
-          responses: [{ by: 'mw', at: n - 5 * HOUR, text: 'Press re-calibrated. Reprint is booked for tomorrow morning.' }] },
+        { id: 'TASK-20031', caseId: 'CASE-10021', action: 'Check with fulfiller', team: 'Production Support', assignee: 'of', status: 'Closed', priority: 'High', due: n - DAY, createdBy: 'ew', createdAt: n - 2 * DAY + 2 * HOUR, instructions: 'Please check with the fulfiller whether the damage happened in production or in transit.', files: [],
+          responses: [{ by: 'of', at: n - DAY - HOUR, text: 'Carrier confirmed transit damage. Claim CLM-55821 raised with DPD.' }], closedBy: 'of', closedAt: n - DAY },
+        { id: 'TASK-20032', caseId: 'CASE-10021', action: 'Refund', team: 'Finance', assignee: null, status: 'Open', priority: 'High', due: n + 6 * HOUR, createdBy: 'ew', createdAt: n - 3 * HOUR, instructions: 'Refund 40 damaged bottles: 40 × €7.45 = €298.00 to the original card.', amount: '298.00', files: [], responses: [] },
+        { id: 'TASK-20035', caseId: 'CASE-10025', action: 'Reprint', team: 'Production Support', assignee: 'of', status: 'In Progress', priority: 'Critical', due: n + DAY, createdBy: 'tb', createdAt: n - DAY + 60000, instructions: 'Reprint all 500 notebooks and ship express. The artwork file is fine; it was a press issue.', files: [],
+          responses: [{ by: 'of', at: n - 5 * HOUR, text: 'Press re-calibrated. Reprint is booked for tomorrow morning.' }] },
       ];
       return { cases, tasks, seq: { case: 10027, task: 20036 } };
     }
@@ -257,10 +252,10 @@
       comment(id, text, me) { const c = getCase(id); c.comments.push({ by: me, at: Date.now(), text }); touch(c, me, 'comment', 'added a comment'); commit(); },
       createTask(caseId, d, me, silent) {
         const id = 'TASK-' + DB.seq.task++; const c = getCase(caseId);
-        const t = { id, caseId, action: d.action, team: d.team, assignee: d.assignee || null, status: d.assignee ? 'In Progress' : 'Open', priority: d.priority || c.priority, due: Date.now() + DUE[d.due || 'tomorrow'][1] * DAY,
+        const t = { id, caseId, action: d.action || taskLabel(d.instructions, d.team), team: d.team, assignee: d.assignee || null, status: d.assignee ? 'In Progress' : 'Open', priority: d.priority || c.priority, due: Date.now() + DUE[d.due || 'tomorrow'][1] * DAY,
           createdBy: me, createdAt: Date.now(), instructions: d.instructions, amount: d.amount, files: (d.files || []).map((f) => ({ ...f, by: me, at: Date.now() })), responses: [] };
         DB.tasks.push(t);
-        touch(c, me, 'task-created', 'created ' + id + ' ' + d.action + ' for ' + d.team + (d.assignee ? ', assigned to ' + nameOf(d.assignee) : ' (unassigned)'), { task: id });
+        touch(c, me, 'task-created', 'created ' + id + ' ' + t.action + ' for ' + d.team + (d.assignee ? ', assigned to ' + nameOf(d.assignee) : ' (unassigned)'), { task: id });
         if (!silent) commit(); return t;
       },
       updateTask(id, patch, me) {
@@ -289,10 +284,11 @@
     const dueText = (t) => { if (t.status === 'Closed') return 'Done ' + ago(t.closedAt || t.due); const h = (t.due - Date.now()) / HOUR; if (h < 0) return 'Overdue'; if (h < 24) return 'Due in ' + Math.max(1, Math.round(h)) + 'h'; return 'Due ' + fmt(t.due).split(',')[0]; };
     const size = (b) => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b < 1000 ? '<1 KB' : Math.round(b / 1000) + ' KB';
     const autoTitle = (d) => { const base = d.sub || (d.type ? d.type === 'Complaint' ? 'Complaint' : d.type : 'New case'); const n = d.items.length; return base + ' – ' + (d.order || 'no order') + (n ? ' (' + n + (n === 1 ? ' item)' : ' items)') : ''); };
+    const taskLabel = (txt, team) => { const t = (txt || '').trim().split(/[.\n]/)[0].trim(); return t ? (t.length > 48 ? t.slice(0, 46).trim() + '…' : t) : team + ' task'; };
     const openTasks = (caseId) => tasksOf(caseId).filter((t) => t.status !== 'Closed');
     const ini = (n) => n.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
     const avatarUrl = (a) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="32" fill="#E6F2F5"/><text x="32" y="41" font-family="Open Sans, sans-serif" font-size="24" font-weight="600" text-anchor="middle" fill="#0F6E8A">' + ini(a.name) + '</text></svg>');
-    const AVA_TONE = { 'Customer Care': 'info', 'Finance': 'emerald', 'Production Support': 'purple', 'Logistics': 'brown' };
+    const AVA_TONE = { 'Customer Care': 'info', 'Finance': 'emerald', 'Production Support': 'purple' };
 
     // Router: #/path?a=b
     function parseHash() { const h = location.hash.replace(/^#/, '') || '/'; const [path, qs] = h.split('?'); const q = Object.fromEntries(new URLSearchParams(qs || '')); return { parts: path.split('/').filter(Boolean), q, path }; }
@@ -373,7 +369,7 @@
           <${Table}>
             <${TableHeader}><${TableHeaderRow}>
               <${TableHeaderCell} columnKey="id">Task no.<//>
-              <${TableHeaderCell} columnKey="action">What’s needed<//>
+              <${TableHeaderCell} columnKey="action">Task<//>
               ${showCase ? html`<${TableHeaderCell} columnKey="case">Case<//>` : null}
               <${TableHeaderCell} columnKey="status">Status<//>
               <${TableHeaderCell} columnKey="prio">Priority<//>
@@ -475,24 +471,17 @@
               <${StatCard} title="My tasks" count=${myTasks.length} hint="Tasks assigned to you" href="#/cases?tab=mytasks" icon=${html`<${IconCheck} />`} />
               <${StatCard} title=${me.supervisor ? 'Unassigned tasks' : 'Unassigned team tasks'} count=${teamTasks.length} hint=${me.supervisor ? 'Across every team' : 'For ' + me.team} href="#/cases?tab=teamtasks" icon=${html`<${IconUsers} />`} />
             </div>
-            <div className="g2">
-              <${Card}>
-                <${CardHeader} title="My cases" description=${mine.length + (mine.length === 1 ? ' case' : ' cases')} tools=${html`<${Link} href="#/cases?tab=mine">View all<//>`} />
-                <${CardContent}><${MiniCases} rows=${mine} empty="No open cases. Pick one up from the team queue." /><//>
-              <//>
-              <${Card}>
-                <${CardHeader} title="My tasks" description=${myTasks.length + (myTasks.length === 1 ? ' task' : ' tasks')} tools=${html`<${Link} href="#/cases?tab=mytasks">View all<//>`} />
-                <${CardContent}><${MiniTasks} rows=${myTasks} empty="No tasks assigned to you." /><//>
-              <//>
-              <${Card}>
-                <${CardHeader} title=${'Team queue · ' + (me.supervisor ? 'all teams' : me.team)} description="Unassigned cases. Assign one to yourself to start." tools=${html`<${Link} href="#/cases?tab=queue">View all<//>`} />
-                <${CardContent}><${MiniCases} rows=${queue} claim empty="The queue is empty." /><//>
-              <//>
-              <${Card}>
-                <${CardHeader} title="Cases created by me" description="Including cases now owned by someone else" tools=${html`<${Link} href="#/cases?tab=all">View all<//>`} />
-                <${CardContent}><${MiniCases} rows=${created} empty="You haven’t created any cases yet." /><//>
-              <//>
-            </div>
+            <div className="g2">${(() => {
+              const C = {
+                mycases: html`<${Card} key="mc"><${CardHeader} title="My cases" description=${mine.length + (mine.length === 1 ? ' case' : ' cases')} tools=${html`<${Link} href="#/cases?tab=mine">View all<//>`} /><${CardContent}><${MiniCases} rows=${mine} empty="No open cases. Pick one up from the team queue." /><//><//>`,
+                mytasks: html`<${Card} key="mt"><${CardHeader} title="My tasks" description=${myTasks.length + (myTasks.length === 1 ? ' task' : ' tasks')} tools=${html`<${Link} href="#/cases?tab=mytasks">View all<//>`} /><${CardContent}><${MiniTasks} rows=${myTasks} empty="No tasks assigned to you." /><//><//>`,
+                queue: html`<${Card} key="q"><${CardHeader} title=${'Team queue · ' + (me.supervisor ? 'all teams' : me.team)} description="Unassigned cases. Assign one to yourself to start." tools=${html`<${Link} href="#/cases?tab=queue">View all<//>`} /><${CardContent}><${MiniCases} rows=${queue} claim empty="The queue is empty." /><//><//>`,
+                teamtasks: html`<${Card} key="tt"><${CardHeader} title=${'Team tasks · ' + (me.supervisor ? 'all teams' : me.team)} description="Unassigned tasks sent to the team. Assign one to yourself to start." tools=${html`<${Link} href="#/cases?tab=teamtasks">View all<//>`} /><${CardContent}><${MiniTasks} rows=${teamTasks} claim empty="No unassigned tasks." /><//><//>`,
+                created: html`<${Card} key="cr"><${CardHeader} title="Cases created by me" description="Including cases now owned by someone else" tools=${html`<${Link} href="#/cases?tab=all">View all<//>`} /><${CardContent}><${MiniCases} rows=${created} empty="You haven’t created any cases yet." /><//><//>`,
+              };
+              const order = me.supervisor ? ['queue', 'teamtasks', 'mycases', 'created'] : me.team === 'Customer Care' ? ['mycases', 'queue', 'mytasks', 'created'] : ['teamtasks', 'mytasks', 'mycases', 'queue'];
+              return order.map((k) => C[k]);
+            })()}</div>
           <//>
         <//>`;
     }
@@ -513,13 +502,15 @@
         <//>`) : html`<${TableEmptyState} title=${empty} />`}<//>
       <//><//>`;
     }
-    function MiniTasks({ rows, empty }) {
+    function MiniTasks({ rows, empty, claim }) {
+      const { me } = useApp();
       return html`<${TableContainer} aria-label="Tasks"><${Table}>
-        <${TableHeader}><${TableHeaderRow}><${TableHeaderCell} columnKey="id">Task no.<//><${TableHeaderCell} columnKey="a">What’s needed<//><${TableHeaderCell} columnKey="c">Case<//><${TableHeaderCell} columnKey="s">Status<//><${TableHeaderCell} columnKey="d">Due<//><//><//>
+        <${TableHeader}><${TableHeaderRow}><${TableHeaderCell} columnKey="id">Task no.<//><${TableHeaderCell} columnKey="a">Task<//><${TableHeaderCell} columnKey="c">Case<//><${TableHeaderCell} columnKey="s">${claim ? 'Team' : 'Status'}<//><${TableHeaderCell} columnKey="d">Due<//>${claim ? html`<${TableHeaderCell} columnKey="x"><span /><//>` : null}<//><//>
         <${TableBody}>${rows.length ? rows.map((t) => html`<${TableBodyRow} key=${t.id}>
-          <${TableBodyCell} columnKey="id"><span className="nowrap"><${Link} href=${openTask(t.id)}>${t.id}<//></span><//><${TableBodyCell} columnKey="a">${t.action}<//>
-          <${TableBodyCell} columnKey="c"><span className="nowrap"><${Link} href=${openCase(t.caseId)}>${t.caseId}<//></span><//><${TableBodyCell} columnKey="s"><${StatusBadge} s=${t.status} task /><//>
+          <${TableBodyCell} columnKey="id"><span className="nowrap"><${Link} href=${openTask(t.id)}>${t.id}<//></span><//><${TableBodyCell} columnKey="a"><span className="wrap">${t.action}</span><//>
+          <${TableBodyCell} columnKey="c"><span className="nowrap"><${Link} href=${openCase(t.caseId)}>${t.caseId}<//></span><//><${TableBodyCell} columnKey="s">${claim ? t.team : html`<${StatusBadge} s=${t.status} task />`}<//>
           <${TableBodyCell} columnKey="d"><span className="nowrap">${dueText(t)}</span><//>
+          ${claim ? html`<${TableBodyCell} columnKey="x"><${Button} size="small" onPress=${() => { api.updateTask(t.id, { assignee: me.id }, me.id); toastQueue.success(t.id + ' is now yours'); }}>Assign to me<//><//>` : null}
         <//>`) : html`<${TableEmptyState} title=${empty} />`}<//>
       <//><//>`;
     }
@@ -694,36 +685,28 @@
     /* ====================================================================
        CREATE CASE (drawer)
        ==================================================================== */
-    function TaskFields({ t, set, caseTeam, errors = {} }) {
+    function TaskFields({ t, set, errors = {} }) {
       return html`<${Stack} gap=${16}>
         <div className="gform">
-          <${Select} label="What’s needed" isRequired value=${t.action || null} placeholder="Choose an action" isInvalid=${!!errors.action} error=${errors.action}
-            onChange=${(k) => set({ ...t, action: k, team: ACTIONS[k] || t.team || caseTeam, assignee: '' })}>
-            ${Object.keys(ACTIONS).map((a) => html`<${SelectItem} key=${a} id=${a} description=${ACTIONS[a] ? 'Usually ' + ACTIONS[a] : ''}>${a}<//>`)}
-          <//>
-          <${Select} label="Assigned team" isRequired value=${t.team || null} placeholder="Choose a team" isInvalid=${!!errors.team} error=${errors.team} onChange=${(k) => set({ ...t, team: k, assignee: '' })}>
+          <${Select} label="Assign to team" isRequired value=${t.team || null} placeholder="Choose a team" isInvalid=${!!errors.team} error=${errors.team} description="It goes to the team’s queue. Someone in the team assigns it to themselves." onChange=${(k) => set({ ...t, team: k })}>
             ${TEAMS.map((x) => html`<${SelectItem} key=${x} id=${x}>${x}<//>`)}
-          <//>
-          <${Select} label="Assignee" value=${t.assignee || 'none'} isDisabled=${!t.team} description="Leave unassigned to send it to the team’s queue." onChange=${(k) => set({ ...t, assignee: k === 'none' ? '' : k })}>
-            <${SelectItem} id="none">${'Unassigned (' + (t.team || 'team') + ' queue)'}<//>
-            ${membersOf(t.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name}<//>`)}
           <//>
           <${Select} label="Due" value=${t.due || 'tomorrow'} onChange=${(k) => set({ ...t, due: k })}>${Object.entries(DUE).map(([k, [l]]) => html`<${SelectItem} key=${k} id=${k}>${l}<//>`)}<//>
         </div>
-        ${t.action === 'Refund' || t.action === 'Credit note' ? html`<${TextField} label="Amount (EUR)" value=${t.amount || ''} onChange=${(v) => set({ ...t, amount: v })} />` : null}
-        <${TextArea} label="Instructions" isRequired rows=${3} value=${t.instructions || ''} isInvalid=${!!errors.instructions} error=${errors.instructions} onChange=${(v) => set({ ...t, instructions: v })}
-          description="The task also gets the case description, tagged items and files automatically." />
+        <${TextArea} label="Describe the task" isRequired rows=${3} value=${t.instructions || ''} isInvalid=${!!errors.instructions} error=${errors.instructions} onChange=${(v) => set({ ...t, instructions: v })}
+          placeholder="For example: Please check whether the damage happened in production or in transit." description="The team also sees the case description, tagged items and files." />
       <//>`;
     }
     function CreateCase({ init, onClose }) {
       const { me } = useApp();
       const [customer, setCustomer] = useState(init.order ? ORDERS[init.order].customer : init.customer || null);
       const [order, setOrder] = useState(init.order || null);
-      const [d, setD] = useState({ items: init.items || [], type: null, category: null, sub: null, title: '', titleEdited: false, description: '', priority: 'Medium', team: me.team, owner: 'me', channel: 'Phone', files: [] });
+      const [d, setD] = useState({ items: init.items || [], type: 'Complaint', category: 'Product quality', sub: null, title: '', titleEdited: false, description: '', priority: 'Medium', team: me.team, owner: 'me', channel: 'Phone', files: [] });
       const [task, setTask] = useState(null);
       const [tried, setTried] = useState(false);
       const upd = (p) => setD((x) => { const n = { ...x, ...p }; if (!n.titleEdited) n.title = autoTitle({ ...n, order }); return n; });
       useEffect(() => { if (!d.titleEdited) setD((x) => ({ ...x, title: autoTitle({ ...x, order }) })); }, [order]);
+      const [custQ, setCustQ] = useState('');
       const o = order && ORDERS[order];
       const dup = order && DB.cases.find((c) => c.order === order && c.status !== 'Closed' && (d.sub ? c.sub === d.sub : true));
       const err = tried ? {
@@ -731,15 +714,14 @@
         category: d.type === 'Complaint' && !d.category && 'Choose a category.', sub: d.type === 'Complaint' && !d.sub && 'Choose a subcategory.',
         title: !d.title.trim() && 'Add a title.', description: !d.description.trim() && 'Describe what happened.',
       } : {};
-      const tErr = tried && task ? { action: !task.action && 'Choose an action.', team: !task.team && 'Choose a team.', instructions: !task.instructions?.trim() && 'Add instructions.' } : {};
-      const valid = customer && order && d.type && (d.type !== 'Complaint' || (d.category && d.sub)) && d.title.trim() && d.description.trim() && (!task || (task.action && task.team && task.instructions?.trim()));
+      const tErr = tried && task ? { team: !task.team && 'Choose a team.', instructions: !task.instructions?.trim() && 'Describe the task.' } : {};
+      const valid = customer && order && d.type && (d.type !== 'Complaint' || (d.category && d.sub)) && d.title.trim() && d.description.trim() && (!task || (task.team && task.instructions?.trim()));
       const submit = () => {
         setTried(true); if (!valid) return;
-        const c = api.createCase({ ...d, customer, order, owner: d.owner === 'me' ? me.id : null, task: task ? { ...task, assignee: task.assignee || null } : null }, me.id);
+        const c = api.createCase({ ...d, customer, order, owner: d.owner === 'me' ? me.id : null, task: task ? { ...task, assignee: null } : null }, me.id);
         toastQueue.success(c.id + ' created' + (task ? ' with 1 task' : '') + (d.owner === 'me' ? '. You’re the owner.' : '. It’s in the ' + d.team + ' queue.'));
         onClose(c.id);
       };
-      const suggest = d.sub && SUGGEST[d.sub];
       return html`
         <${Drawer} title="Create case" size="large" isOpen onOpenChange=${(v) => !v && onClose()}>
           <${DrawerBody}>
@@ -752,8 +734,9 @@
                   <${TextField} label="Email" isReadOnly value=${CUSTOMERS[customer].email} />
                   <${TextField} label="Contact number" isReadOnly value=${CUSTOMERS[customer].phone} />
                 </div>` : html`<div className="gform">
-                  <${Select} label="Customer" isRequired value=${customer} placeholder="Choose a customer" isInvalid=${!!err.customer} error=${err.customer} onChange=${(k) => { setCustomer(k); setOrder(null); upd({ items: [] }); }}>
-                    ${Object.entries(CUSTOMERS).map(([k, c]) => html`<${SelectItem} key=${k} id=${k} description=${c.email}>${c.name + ' · ' + c.company}<//>`)}
+                  <${ComboBox} label="Customer" isRequired placeholder="Type a name, company or email" value=${customer} isInvalid=${!!err.customer} error=${err.customer}
+                    inputValue=${custQ} onInputChange=${setCustQ} onChange=${(k) => { setCustomer(k); setCustQ(k ? CUSTOMERS[k].name + ' · ' + CUSTOMERS[k].company : ''); setOrder(null); upd({ items: [] }); }}>
+                    ${Object.entries(CUSTOMERS).filter(([k, c]) => !custQ || (customer && custQ === c.name + ' · ' + c.company) || (c.name + ' ' + c.company + ' ' + c.email).toLowerCase().includes(custQ.toLowerCase())).map(([k, c]) => html`<${ComboBoxItem} key=${k} id=${k}>${c.name + ' · ' + c.company}<//>`)}
                   <//>
                   <${Select} label="Order" isRequired value=${order} placeholder=${customer ? 'Choose an order' : 'Choose a customer first'} isDisabled=${!customer} isInvalid=${!!err.order} error=${err.order} onChange=${(k) => { setOrder(k); upd({ items: [] }); }}>
                     ${(customer ? ordersOf(customer) : []).map((k) => html`<${SelectItem} key=${k} id=${k} description=${ORDERS[k].date + ' · ' + ORDERS[k].status}>${k}<//>`)}
@@ -774,11 +757,11 @@
                 <div className="gform">
                   <${Select} label="How did they get in touch?" value=${d.channel} onChange=${(k) => upd({ channel: k })}>${['Phone', 'Web email', 'Chat', 'Callback'].map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}<//>
                   <${Select} label="Case type" isRequired value=${d.type} placeholder="Choose a case type" isInvalid=${!!err.type} error=${err.type} onChange=${(k) => upd({ type: k, category: null, sub: null })}>
-                    ${CASE_TYPES.map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}
+                    ${CASE_TYPES.map((c) => html`<${SelectItem} key=${c} id=${c} isDisabled=${!ENABLED_TYPES.includes(c)} description=${ENABLED_TYPES.includes(c) ? '' : 'Not available yet'}>${c}<//>`)}
                   <//>
                   ${d.type === 'Complaint' ? html`
-                    <${Select} label="Category" isRequired value=${d.category} placeholder="Choose a category" isInvalid=${!!err.category} error=${err.category} onChange=${(k) => upd({ category: k, sub: null })}>${Object.keys(CATEGORIES).map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}<//>
-                    <${Select} label="Subcategory" isRequired value=${d.sub} isDisabled=${!d.category} placeholder=${d.category ? 'Choose a subcategory' : 'Choose a category first'} isInvalid=${!!err.sub} error=${err.sub} onChange=${(k) => upd({ sub: k })}>${(CATEGORIES[d.category] || []).map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}<//>` : null}
+                    <${Select} label="Category" isRequired value=${d.category} placeholder="Choose a category" isInvalid=${!!err.category} error=${err.category} onChange=${(k) => upd({ category: k, sub: null })}>${Object.keys(CATEGORIES).map((c) => html`<${SelectItem} key=${c} id=${c} isDisabled=${!ENABLED_CATS.includes(c)}>${c}<//>`)}<//>
+                    <${Select} label="Subcategory" isRequired value=${d.sub} isDisabled=${!d.category} placeholder=${d.category ? 'Choose a subcategory' : 'Choose a category first'} isInvalid=${!!err.sub} error=${err.sub} onChange=${(k) => upd({ sub: k })}>${(CATEGORIES[d.category] || []).map((c) => html`<${SelectItem} key=${c} id=${c} isDisabled=${!ENABLED_SUBS.includes(c)}>${c}<//>`)}<//>` : null}
                 </div>
                 <${TextField} label="Title" isRequired value=${d.title} isInvalid=${!!err.title} error=${err.title} onChange=${(v) => setD((x) => ({ ...x, title: v, titleEdited: true }))}
                   description=${d.titleEdited ? 'You changed the title, so it won’t update automatically.' : 'Filled in from the case type, order and items. You can change it.'} />
@@ -806,13 +789,10 @@
               <${Divider} />
               <${Stack} gap=${16}>
                 <${Stack} direction="horizontal" justify="space-between" align="center">
-                  <${Stack} gap=${4}><${Text} as="h3" variant="title-5">First task<//><${Text} as="span" variant="small" tone="subtle">Optional. Send work to another team straight away, for example a refund to Finance.<//><//>
+                  <${Stack} gap=${4}><${Text} as="h3" variant="title-5">First task<//><${Text} as="span" variant="small" tone="subtle">Optional. Send work to a team straight away. You can add more tasks later.<//><//>
                   ${task ? html`<${Button} variant="tertiary" size="small" tone="critical" iconStart=${html`<${IconTrash} />`} onPress=${() => setTask(null)}>Remove task<//>` : null}
                 <//>
-                ${task ? html`<${TaskFields} t=${task} set=${setTask} caseTeam=${d.team} errors=${tErr} />` : html`<${Stack} direction="horizontal" gap=${8} wrap>
-                  ${suggest ? html`<${Button} iconStart=${html`<${IconAddCircle} />`} onPress=${() => setTask({ action: suggest, team: ACTIONS[suggest], due: 'tomorrow', instructions: '' })}>${'Add ' + suggest + ' for ' + ACTIONS[suggest]}<//>` : null}
-                  <${Button} variant=${suggest ? 'tertiary' : 'secondary'} iconStart=${html`<${IconAddCircle} />`} onPress=${() => setTask({ action: null, team: null, due: 'tomorrow', instructions: '' })}>${suggest ? 'Add a different task' : 'Add a task'}<//>
-                <//>`}
+                ${task ? html`<${TaskFields} t=${task} set=${setTask} errors=${tErr} />` : html`<div><${Button} iconStart=${html`<${IconAddCircle} />`} onPress=${() => setTask({ team: null, due: 'tomorrow', instructions: '' })}>Add a task<//></div>`}
               <//>
               ${tried && !valid ? html`<${Alert} tone="critical" title="Some details are missing">Check the highlighted fields.<//>` : null}
             <//>
@@ -886,14 +866,14 @@
     }
     function AddTaskModal({ c, isOpen, onOpenChange }) {
       const { me } = useApp(); const [t, setT] = useState({}); const [tried, setTried] = useState(false);
-      useEffect(() => { if (isOpen) { const s = SUGGEST[c.sub]; setT({ action: s || null, team: s ? ACTIONS[s] : null, due: 'tomorrow', instructions: '' }); setTried(false); } }, [isOpen]);
-      const errors = tried ? { action: !t.action && 'Choose an action.', team: !t.team && 'Choose a team.', instructions: !t.instructions?.trim() && 'Add instructions.' } : {};
-      const ok = t.action && t.team && t.instructions?.trim();
+      useEffect(() => { if (isOpen) { setT({ team: null, due: 'tomorrow', instructions: '' }); setTried(false); } }, [isOpen]);
+      const errors = tried ? { team: !t.team && 'Choose a team.', instructions: !t.instructions?.trim() && 'Describe the task.' } : {};
+      const ok = t.team && t.instructions?.trim();
       return html`<${ModalDialog} title=${'Add a task to ' + c.id} size="medium" isOpen=${isOpen} onOpenChange=${onOpenChange}>
-        <${ModalDialogBody}><${TaskFields} t=${t} set=${setT} caseTeam=${c.team} errors=${errors} /><//>
+        <${ModalDialogBody}><${TaskFields} t=${t} set=${setT} errors=${errors} /><//>
         <${ModalDialogActions}>
           <${Button} onPress=${() => onOpenChange(false)}>Cancel<//>
-          <${Button} variant="primary" onPress=${() => { setTried(true); if (!ok) return; const nt = api.createTask(c.id, { ...t, assignee: t.assignee || null }, me.id); onOpenChange(false); toastQueue.success(nt.id + ' sent to ' + (nt.assignee ? nameOf(nt.assignee) : 'the ' + nt.team + ' queue')); }}>Send task<//>
+          <${Button} variant="primary" onPress=${() => { setTried(true); if (!ok) return; const nt = api.createTask(c.id, { ...t, assignee: null }, me.id); onOpenChange(false); toastQueue.success(nt.id + ' sent to the ' + nt.team + ' queue'); }}>Send task<//>
         <//>
       <//>`;
     }
@@ -1086,7 +1066,7 @@
         ${!can ? html`<${Callout} tone="info" title=${'This task is with ' + t.team}>You can follow it here. Only people in that team can reply or close it.<//>` : null}
       <//>`;
       const left = html`<${Stack} gap=${32}>
-        <${Section} title="What’s needed">
+        <${Section} title="Task">
           <${Stack} gap=${8}><${Text} as="p" variant="body" UNSAFE_className="pre">${t.instructions}<//>${t.amount ? html`<${Field} label="Amount">${'€' + t.amount}<//>` : null}<${Text} as="span" variant="small" tone="subtle">${'From ' + nameOf(t.createdBy) + ' · ' + fmt(t.createdAt)}<//><//>
         <//>
         <${Disclosure} title=${'From the case: ' + c.title} variant="base">
