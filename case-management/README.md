@@ -25,6 +25,9 @@ Case creation currently allows only Complaint › Product quality › Damaged Pr
 - The case drawer is one conversation: the opening post, comments, task cards and system events, with a pinned comment box (Attach, Add task).
 - Open cases show on the order page as a badge with a popover, on the progress bar and on tagged line items.
 
+- **To-dos** in the header list notifications for case owners, reporters and task assignees. You can mute a case (from a notification or the case ⋮ menu) or pause all notifications.
+- Create case is the same form wherever you start: customer and order, title, case type › category › subcategory › sub-subcategory (optional), what happened, items (optional checkboxes), priority, tasks.
+
 ## Updating
 
 Replace `index.html` and push to `main`. The build only copies `index.html` into `dist/`.
