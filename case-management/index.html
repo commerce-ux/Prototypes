@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en" data-cim-style-root>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Commerce Hub · Cases</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Open+Sans:ital,wght@0,300..800;1,300..800&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@cimpress-ui/react@1.42.0/dist-styles/styles.css">
+  <script type="importmap">
+  {
+    "imports": {
+      "react": "https://esm.sh/react@18.3.1",
+      "react/": "https://esm.sh/react@18.3.1/",
+      "react-dom/client": "https://esm.sh/react-dom@18.3.1/client?deps=react@18.3.1",
+      "htm": "https://esm.sh/htm@3.1.1",
+      "@cimpress-ui/react": "https://esm.sh/@cimpress-ui/react@1.42.0?bundle&deps=react@18.3.1,react-dom@18.3.1",
+      "@cimpress-ui/react/icons": "https://esm.sh/@cimpress-ui/react@1.42.0/icons?bundle&deps=react@18.3.1,react-dom@18.3.1"
+    }
+  }
+  </script>
+  <style>
+    /* Layout helpers only. Colours, spacing and radius come from Cimpress UI variables. */
+    .g2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cim-space-24); align-items: start; }
+    .g3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--cim-space-16); align-items: stretch; }
+    .g4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--cim-space-16); }
+    .gcards { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: var(--cim-space-16); }
+    .gitems { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: var(--cim-space-16); }
+    .gform { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--cim-space-16); }
+    .split { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--cim-space-24); align-items: start; }
+    .kv { display: grid; grid-template-columns: minmax(96px, 140px) minmax(0, 1fr); gap: var(--cim-space-8) var(--cim-space-16); align-items: baseline; }
+    .wrap { overflow-wrap: anywhere; }
+    .pre { white-space: pre-wrap; }
+    .nowrap { white-space: nowrap; }
+    .bubble { background: var(--cim-bg-subtle); border-radius: var(--cim-radius-8); padding: var(--cim-space-12); }
+    .bubble-mine { background: var(--cim-bg-accent-subtle); }
+    .thumb { width: 44px; height: 44px; border-radius: var(--cim-radius-6); object-fit: cover; background: var(--cim-bg-muted); display: grid; place-items: center; flex-shrink: 0; overflow: hidden; }
+    .thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .file { display: flex; align-items: center; gap: var(--cim-space-12); padding: var(--cim-space-8) var(--cim-space-12); border: 1px solid var(--cim-border-subtle); border-radius: var(--cim-radius-8); }
+    .file > :nth-child(2) { flex: 1; min-width: 0; }
+    .life { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: var(--cim-space-4) var(--cim-space-12); }
+    .life-dot { width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; background: var(--cim-bg-subtle); color: var(--cim-fg-subtle); }
+    .life-dot.done { background: var(--cim-bg-success-subtle); color: var(--cim-fg-success); }
+    .life-dot.now { background: var(--cim-bg-accent-subtle); color: var(--cim-fg-accent); }
+    .life-line { width: 2px; background: var(--cim-border-subtle); justify-self: center; min-height: 12px; }
+    .stat { cursor: pointer; height: 100%; }
+    .item-img { height: 120px; border-radius: var(--cim-radius-6); background: var(--cim-bg-subtle); display: grid; place-items: center; color: var(--cim-fg-muted); }
+    .login-wrap { max-width: 1120px; margin: 0 auto; padding: var(--cim-space-48) var(--cim-space-24); }
+    .center { display: flex; justify-content: center; padding: var(--cim-space-48); }
+    @media (max-width: 1100px) { .split, .g2 { grid-template-columns: minmax(0, 1fr); } .g4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } .g3 { grid-template-columns: minmax(0, 1fr); } }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module">
+    import React, { useState, useEffect, useMemo, useContext, createContext, useSyncExternalStore } from 'react';
+    import { createRoot } from 'react-dom/client';
+    import htm from 'htm';
+    import {
+      AppShell, AppHeader, AppShellBody, SideNav, SideNavList, SideNavListItem, SimpleAuthTool,
+      UNSTABLE_Page, UNSTABLE_PageHeader, UNSTABLE_PageContent,
+      Callout, Alert, Button, IconButton, Stack, Text, Card, CardContent, CardHeader, Divider, Link, Badge,
+      Tabs, TabList, Tab, TabPanels, TabPanel, Breadcrumbs, BreadcrumbItem,
+      TextField, TextArea, Select, SelectItem, SearchField, CopyInline, Checkbox, CheckboxGroup, FileTrigger,
+      MenuRoot, Menu, MenuItem, ToastRegion, toastQueue,
+      ModalDialog, ModalDialogBody, ModalDialogActions, AlertDialog, AlertDialogBody, AlertDialogActions,
+      Drawer, DrawerBody, DrawerActions,
+      TableContainer, Table, TableHeader, TableHeaderRow, TableHeaderCell, TableBody, TableBodyRow, TableBodyCell, TableEmptyState,
+    } from '@cimpress-ui/react';
+    import {
+      IconHome, IconListBullets, IconUsers, IconFileText, IconAddCircle, IconLoudspeaker, IconLayers, IconMenuMoreVertical,
+      IconUpload, IconFile, IconImage, IconTrash, IconCheck, IconUser, IconArrowRight, IconClock, IconExternalLink,
+      IconActionRedo, IconActionUndo, IconChat, IconLock, IconDeliveryBox, IconCoinsBill, IconRefresh, IconAttachment,
+    } from '@cimpress-ui/react/icons';
+
+    const html = htm.bind(React.createElement);
+
+    /* ====================================================================
+       REFERENCE DATA
+       ==================================================================== */
+    const STORAGE_KEY = 'np-cases-v3.1';
+    const ME_KEY = 'np-cases-me';
+    const HOUR = 3600000, DAY = 86400000;
+
+    const TEAMS = ['Customer Care', 'Finance', 'Production Support', 'Logistics'];
+    const AGENTS = [
+      { id: 'jm', name: 'John Murphy', email: 'john.murphy@nationalpen.example', team: 'Customer Care', role: 'Care agent',
+        flow: 'Create a case from an order', steps: 'Search for order NPDEV_W8D2XK5P, tick the mugs, then Create case. Add a first task for Finance or Production Support.' },
+      { id: 'pn', name: 'Priya Nair', email: 'priya.nair@nationalpen.example', team: 'Customer Care', role: 'Care agent',
+        flow: 'Pick up from the queue and hand off', steps: 'Open Case management → Team queue. Assign CASE-10022 to yourself, then move it to Logistics.' },
+      { id: 'ko', name: 'Kelly O’Brien', email: 'kelly.obrien@nationalpen.example', team: 'Finance', role: 'Finance agent',
+        flow: 'Claim and finish a refund task', steps: 'Open Team tasks. Assign the refund on CASE-10021 to yourself, reply with the refund reference and close the task.' },
+      { id: 'mw', name: 'Marcus Weber', email: 'marcus.weber@nationalpen.example', team: 'Production Support', role: 'Production support',
+        flow: 'Work a reprint task', steps: 'Open My tasks and update the reprint on CASE-10025. Add a photo of the new proof.' },
+      { id: 'ab', name: 'Aoife Byrne', email: 'aoife.byrne@nationalpen.example', team: 'Logistics', role: 'Logistics agent',
+        flow: 'Receive a handoff', steps: 'After Priya moves CASE-10022 to Logistics, find it in your Team queue and assign it to yourself.' },
+      { id: 'tb', name: 'Tanishq Bhatia', email: 'tanishq.bhatia@nationalpen.example', team: 'Customer Care', role: 'Care supervisor', supervisor: true,
+        flow: 'Oversee queues and reopen', steps: 'See every team’s queue, assign cases to people and reopen the closed CASE-10024.' },
+    ];
+    const agent = (id) => AGENTS.find((a) => a.id === id);
+    const nameOf = (id) => (id ? (agent(id)?.name || id) : 'Unassigned');
+    const membersOf = (team) => AGENTS.filter((a) => a.team === team);
+
+    const CASE_STATUSES = ['Open', 'In Progress', 'Queued', 'Waiting For Approval', 'Waiting For Customer', 'Closed'];
+    const CASE_TONE = { 'Open': 'info', 'In Progress': 'warning', 'Queued': 'base', 'Waiting For Approval': 'purple', 'Waiting For Customer': 'base', 'Closed': 'success' };
+    const TASK_STATUSES = ['Open', 'In Progress', 'On Hold', 'Closed'];
+    const TASK_TONE = { 'Open': 'info', 'In Progress': 'warning', 'On Hold': 'base', 'Closed': 'success' };
+    const PRIORITIES = ['Low', 'Medium', 'High', 'Critical'];
+    const PRIO_TONE = { Low: 'base', Medium: 'info', High: 'warning', Critical: 'critical' };
+    const CASE_TYPES = ['Complaint', 'Enquiry', 'Request', 'Feedback'];
+    const CATEGORIES = {
+      'Delivery': ['Damaged in transit', 'Late delivery', 'Missing items', 'Wrong address'],
+      'Product quality': ['Print smudged or faded', 'Wrong colours', 'Defective product'],
+      'Order': ['Wrong item sent', 'Wrong quantity'],
+      'Billing': ['Charged twice', 'Refund not received', 'Invoice error'],
+    };
+    const ACTIONS = { 'Refund': 'Finance', 'Credit note': 'Finance', 'Reprint': 'Production Support', 'Check with fulfiller': 'Production Support', 'Track shipment': 'Logistics', 'Redeliver': 'Logistics', 'Other': '' };
+    const SUGGEST = { 'Damaged in transit': 'Check with fulfiller', 'Late delivery': 'Track shipment', 'Missing items': 'Track shipment', 'Wrong address': 'Redeliver', 'Print smudged or faded': 'Reprint', 'Wrong colours': 'Reprint', 'Defective product': 'Reprint', 'Wrong item sent': 'Reprint', 'Wrong quantity': 'Reprint', 'Charged twice': 'Refund', 'Refund not received': 'Refund', 'Invoice error': 'Credit note' };
+    const DUE = { today: ['Today', 0.3], tomorrow: ['Tomorrow', 1], d3: ['In 3 days', 3], week: ['In a week', 7] };
+
+    const CUSTOMERS = {
+      rb: { name: 'Ravi Barla', company: 'CAR AUDIO DIST', email: 'ravindra.barla@pens.com', phone: '+353 85 334 3434' },
+      so: { name: 'Siobhán O’Neill', company: 'Brightside Dental', email: 'siobhan@brightsidedental.ie', phone: '+353 87 220 1189' },
+      lc: { name: 'Laura Chen', company: 'Northwind Events', email: 'laura.chen@northwind.events', phone: '+353 86 111 2223' },
+      pd: { name: 'Patrick Doyle', company: 'Doyle Construction', email: 'pdoyle@doyleconstruction.ie', phone: '+353 87 123 4567' },
+      mj: { name: 'Mark Jensen', company: 'Jensen Realty', email: 'mark@jensenrealty.com', phone: '+44 20 7946 0321' },
+    };
+    const ORDERS = {
+      NPDEV_W8D2XK5P: { customer: 'so', date: '3 Dec 2026', status: 'Order delivered', ship: 'Standard', address: '12 Dock Road, Galway H91 X2Y3, Ireland', items: [
+        { id: 'w8d-1', name: 'Ceramic Mug 11oz', sku: 'PRD-MUG11OZWH', qty: 144, price: 691.20, status: 'Delivered' },
+        { id: 'w8d-2', name: 'Organic Cotton Tote Bag', sku: 'PRD-TOTEORG01', qty: 300, price: 975.00, status: 'Delivered' }] },
+      NPDEV_B5M1ZC8H: { customer: 'so', date: '15 Nov 2026', status: 'Order delivered', ship: 'Standard', address: '12 Dock Road, Galway H91 X2Y3, Ireland', items: [
+        { id: 'b5m-1', name: 'Newport Gel Pen', sku: 'PRD-NEWPRTGL', qty: 250, price: 212.50, status: 'Delivered' }] },
+      NPDEV_7H2KQ4MZ: { customer: 'rb', date: '30 Nov 2026', status: 'Order delivered', ship: 'Express', address: 'Unit 4, Ballymount Rd, Dublin 12, Ireland', items: [
+        { id: '7h2-1', name: 'Insulated Steel Bottle 500ml', sku: 'PRD-KQ2BOTTL5', qty: 250, price: 1862.50, status: 'Delivered' },
+        { id: '7h2-2', name: 'Metal Paragon Pen', sku: 'PRD-PARAGON01', qty: 500, price: 615.00, status: 'Delivered' }] },
+      NPDEV_3J1V355C: { customer: 'rb', date: '14 Dec 2026', status: 'Order created', ship: 'Express', address: 'Unit 4, Ballymount Rd, Dublin 12, Ireland', items: [
+        { id: '3j1-1', name: 'Metal Paragon Pen', sku: 'PRD-PARAGON01', qty: 100, price: 123.00, status: 'Initial' },
+        { id: '3j1-2', name: 'Full Colour Soft Touch Lucina 4-Ink Stylus Pen', sku: 'PRD-LUCINA4IN', qty: 200, price: 180.98, status: 'Initial' }] },
+      NPDEV_K4N7TR2C: { customer: 'lc', date: '7 Dec 2026', status: 'Shipment started', ship: 'Standard', address: '8 Harbour Square, Dún Laoghaire, Co. Dublin, Ireland', items: [
+        { id: 'k4n-1', name: 'Polyester Lanyard 20mm', sku: 'PRD-LNY20MMPL', qty: 800, price: 752.00, status: 'Shipped' }] },
+      NPDEV_P9X3MV6B: { customer: 'pd', date: '26 Nov 2026', status: 'Order delivered', ship: 'Flexible shipping', address: 'Doyle Yard, Naas Road, Kildare, Ireland', items: [
+        { id: 'p9x-1', name: 'Ceramic Mug 11oz', sku: 'PRD-MUG11OZWH', qty: 288, price: 1382.40, status: 'Delivered' },
+        { id: 'p9x-2', name: 'Organic Cotton Tote Bag', sku: 'PRD-TOTEORG01', qty: 150, price: 487.50, status: 'Delivered' }] },
+      NPDEV_R2T8LQ9J: { customer: 'mj', date: '21 Nov 2026', status: 'Order delivered', ship: 'Express', address: '14 Fleet Street, London EC4Y 1AA, UK', items: [
+        { id: 'r2t-1', name: 'A6 Fruit Paper Leo Notebook', sku: 'PRD-LEOA6FRT', qty: 500, price: 1240.00, status: 'Delivered' }] },
+    };
+    const ordersOf = (cust) => Object.keys(ORDERS).filter((k) => ORDERS[k].customer === cust);
+    const itemOf = (order, id) => ORDERS[order]?.items.find((i) => i.id === id);
+    const eur = (n) => n.toLocaleString('en-IE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' EUR';
+    const orderTotal = (o) => o.items.reduce((s, i) => s + i.price, 0) * 1.23 + 39.98;
+
+    /* ====================================================================
+       STORE (saved in this browser so agents can hand work to each other)
+       ==================================================================== */
+    function ev(at, by, type, text, extra = {}) { return { at, by, type, text, ...extra }; }
+    function seed() {
+      const n = Date.now();
+      const cases = [
+        { id: 'CASE-10021', title: 'Damaged in transit – NPDEV_7H2KQ4MZ (1 item)', titleEdited: false, type: 'Complaint', category: 'Delivery', sub: 'Damaged in transit', priority: 'High', status: 'In Progress', team: 'Customer Care', owner: 'pn', createdBy: 'jm', createdAt: n - 2 * DAY, updatedAt: n - 3 * HOUR, customer: 'rb', order: 'NPDEV_7H2KQ4MZ', items: ['7h2-1'],
+          description: 'About 40 of the 250 bottles arrived dented. One corner of the outer box was crushed. The customer wants a refund for the 40 damaged bottles.',
+          files: [{ id: 'f1', name: 'dented-bottles-1.jpg', size: 482000, kind: 'image', by: 'jm', at: n - 2 * DAY }, { id: 'f2', name: 'dented-bottles-2.jpg', size: 455000, kind: 'image', by: 'jm', at: n - 2 * DAY }, { id: 'f3', name: 'outer-box.jpg', size: 390000, kind: 'image', by: 'jm', at: n - 2 * DAY }],
+          comments: [{ by: 'pn', at: n - 4 * HOUR, text: 'Spoke to Ravi. He’s happy with a refund for the 40 bottles, no reprint needed.' }],
+          events: [ev(n - 2 * DAY, 'jm', 'created', 'opened the case from a phone call'), ev(n - 2 * DAY, 'jm', 'team', 'assigned the case to Customer Care'), ev(n - 2 * DAY + HOUR, 'pn', 'claim', 'assigned the case to themselves'),
+            ev(n - 2 * DAY + HOUR, 'pn', 'status', 'changed the status from Open to In Progress'), ev(n - 2 * DAY + 2 * HOUR, 'pn', 'task-created', 'created TASK-20031 Check with fulfiller for Production Support', { task: 'TASK-20031' }),
+            ev(n - 2 * DAY + 3 * HOUR, 'mw', 'task-claim', 'assigned TASK-20031 to themselves', { task: 'TASK-20031' }), ev(n - DAY, 'mw', 'task-closed', 'closed TASK-20031', { task: 'TASK-20031', note: 'Carrier confirmed transit damage. Claim CLM-55821 raised with DPD.' }),
+            ev(n - 4 * HOUR, 'pn', 'comment', 'added a comment'), ev(n - 3 * HOUR, 'pn', 'task-created', 'created TASK-20032 Refund for Finance', { task: 'TASK-20032' })] },
+        { id: 'CASE-10022', title: 'Late delivery – NPDEV_K4N7TR2C', titleEdited: false, type: 'Complaint', category: 'Delivery', sub: 'Late delivery', priority: 'High', status: 'Open', team: 'Customer Care', owner: null, createdBy: 'jm', createdAt: n - 50 * 60000, updatedAt: n - 50 * 60000, customer: 'lc', order: 'NPDEV_K4N7TR2C', items: [],
+          description: 'The lanyards are still in transit and the conference is on Friday. Laura needs to know today whether they will arrive by Thursday.', files: [], comments: [],
+          events: [ev(n - 50 * 60000, 'jm', 'created', 'opened the case from a phone call'), ev(n - 50 * 60000, 'jm', 'team', 'assigned the case to Customer Care (unassigned)')] },
+        { id: 'CASE-10023', title: 'Charged twice – NPDEV_P9X3MV6B', titleEdited: false, type: 'Complaint', category: 'Billing', sub: 'Charged twice', priority: 'Medium', status: 'Waiting For Customer', team: 'Finance', owner: 'ko', createdBy: 'pn', createdAt: n - 3 * DAY, updatedAt: n - DAY, customer: 'pd', order: 'NPDEV_P9X3MV6B', items: [],
+          description: 'The shipping fee of €39.98 was charged twice. We asked Patrick for the bank statement.', files: [{ id: 'f4', name: 'invoice-NPDEV_P9X3MV6B.pdf', size: 128000, kind: 'file', by: 'pn', at: n - 3 * DAY }], comments: [],
+          events: [ev(n - 3 * DAY, 'pn', 'created', 'opened the case from a web email'), ev(n - 3 * DAY, 'pn', 'team', 'assigned the case to Customer Care'), ev(n - 3 * DAY + HOUR, 'pn', 'handoff', 'moved the case from Customer Care to Finance'), ev(n - 2 * DAY, 'ko', 'claim', 'assigned the case to themselves'), ev(n - DAY, 'ko', 'status', 'changed the status from In Progress to Waiting For Customer')] },
+        { id: 'CASE-10024', title: 'Product question – NPDEV_B5M1ZC8H', titleEdited: false, type: 'Enquiry', category: '', sub: '', priority: 'Low', status: 'Closed', team: 'Customer Care', owner: 'jm', createdBy: 'jm', createdAt: n - 6 * DAY, updatedAt: n - 3 * DAY, customer: 'so', order: 'NPDEV_B5M1ZC8H', items: ['b5m-1'],
+          description: 'Siobhán asked whether the Newport gel pens can be refilled. Answered by phone: yes, with standard G2 refills.', files: [], comments: [],
+          events: [ev(n - 6 * DAY, 'jm', 'created', 'opened the case from a phone call'), ev(n - 6 * DAY, 'jm', 'claim', 'assigned the case to themselves'), ev(n - 3 * DAY, 'jm', 'closed', 'closed the case', { note: 'Answered by phone.' })] },
+        { id: 'CASE-10025', title: 'Print smudged or faded – NPDEV_R2T8LQ9J (1 item)', titleEdited: false, type: 'Complaint', category: 'Product quality', sub: 'Print smudged or faded', priority: 'Critical', status: 'In Progress', team: 'Production Support', owner: 'mw', createdBy: 'tb', createdAt: n - DAY, updatedAt: n - 5 * HOUR, customer: 'mj', order: 'NPDEV_R2T8LQ9J', items: ['r2t-1'],
+          description: 'All 500 notebooks have a smudged logo. The customer’s event is next Tuesday.', files: [{ id: 'f5', name: 'notebook-front.jpg', size: 610000, kind: 'image', by: 'tb', at: n - DAY }], comments: [],
+          events: [ev(n - DAY, 'tb', 'created', 'opened the case from a web email'), ev(n - DAY, 'tb', 'team', 'assigned the case to Production Support'), ev(n - DAY, 'tb', 'owner', 'assigned the case to Marcus Weber'), ev(n - DAY + 60000, 'tb', 'task-created', 'created TASK-20035 Reprint for Production Support, assigned to Marcus Weber', { task: 'TASK-20035' })] },
+        { id: 'CASE-10026', title: 'Wrong address – NPDEV_3J1V355C', titleEdited: false, type: 'Request', category: '', sub: '', priority: 'Low', status: 'Open', team: 'Customer Care', owner: null, createdBy: 'pn', createdAt: n - 3 * HOUR, updatedAt: n - 3 * HOUR, customer: 'rb', order: 'NPDEV_3J1V355C', items: [],
+          description: 'Ravi wants the order delivered to the Cork office instead of Dublin.', files: [], comments: [],
+          events: [ev(n - 3 * HOUR, 'pn', 'created', 'opened the case from a web email'), ev(n - 3 * HOUR, 'pn', 'team', 'assigned the case to Customer Care (unassigned)')] },
+      ];
+      const tasks = [
+        { id: 'TASK-20031', caseId: 'CASE-10021', action: 'Check with fulfiller', team: 'Production Support', assignee: 'mw', status: 'Closed', priority: 'High', due: n - DAY, createdBy: 'pn', createdAt: n - 2 * DAY + 2 * HOUR, instructions: 'Please check with the fulfiller whether the damage happened in production or in transit.', files: [],
+          responses: [{ by: 'mw', at: n - DAY - HOUR, text: 'Carrier confirmed transit damage. Claim CLM-55821 raised with DPD.' }], closedBy: 'mw', closedAt: n - DAY },
+        { id: 'TASK-20032', caseId: 'CASE-10021', action: 'Refund', team: 'Finance', assignee: null, status: 'Open', priority: 'High', due: n + 6 * HOUR, createdBy: 'pn', createdAt: n - 3 * HOUR, instructions: 'Refund 40 damaged bottles: 40 × €7.45 = €298.00 to the original card.', amount: '298.00', files: [], responses: [] },
+        { id: 'TASK-20035', caseId: 'CASE-10025', action: 'Reprint', team: 'Production Support', assignee: 'mw', status: 'In Progress', priority: 'Critical', due: n + DAY, createdBy: 'tb', createdAt: n - DAY + 60000, instructions: 'Reprint all 500 notebooks and ship express. The artwork file is fine; it was a press issue.', files: [],
+          responses: [{ by: 'mw', at: n - 5 * HOUR, text: 'Press re-calibrated. Reprint is booked for tomorrow morning.' }] },
+      ];
+      return { cases, tasks, seq: { case: 10027, task: 20036 } };
+    }
+    let DB;
+    try { DB = JSON.parse(localStorage.getItem(STORAGE_KEY)) || seed(); } catch (e) { DB = seed(); }
+    const subs = new Set();
+    const commit = () => { DB = { ...DB }; try { localStorage.setItem(STORAGE_KEY, JSON.stringify(DB)); } catch (e) { } subs.forEach((f) => f()); };
+    const useDB = () => useSyncExternalStore((f) => { subs.add(f); return () => subs.delete(f); }, () => DB);
+    const getCase = (id) => DB.cases.find((c) => c.id === id);
+    const getTask = (id) => DB.tasks.find((t) => t.id === id);
+    const tasksOf = (caseId) => DB.tasks.filter((t) => t.caseId === caseId);
+    const PREVIEWS = {}; // object URLs for files added in this session
+
+    function touch(c, by, type, text, extra) { c.events.push(ev(Date.now(), by, type, text, extra)); c.updatedAt = Date.now(); }
+    const api = {
+      reset() { DB = seed(); commit(); },
+      createCase(d, me) {
+        const id = 'CASE-' + DB.seq.case++;
+        const c = { id, title: d.title, titleEdited: d.titleEdited, type: d.type, category: d.category || '', sub: d.sub || '', priority: d.priority, team: d.team, owner: d.owner || null,
+          status: d.owner ? 'In Progress' : 'Open', createdBy: me, createdAt: Date.now(), updatedAt: Date.now(), customer: d.customer, order: d.order, items: d.items, description: d.description,
+          files: d.files.map((f) => ({ ...f, by: me, at: Date.now() })), comments: [], events: [] };
+        touch(c, me, 'created', 'opened the case' + (d.channel ? ' from ' + ({ 'Phone': 'a phone call', 'Web email': 'a web email', 'Chat': 'a chat', 'Callback': 'a callback' }[d.channel]) : ''));
+        touch(c, me, 'team', 'assigned the case to ' + d.team + (d.owner ? '' : ' (unassigned)'));
+        if (d.owner) touch(c, me, d.owner === me ? 'claim' : 'owner', d.owner === me ? 'assigned the case to themselves' : 'assigned the case to ' + nameOf(d.owner));
+        if (d.files.length) touch(c, me, 'files', 'added ' + d.files.length + (d.files.length === 1 ? ' file' : ' files'));
+        DB.cases.unshift(c);
+        if (d.task) api.createTask(id, d.task, me, true);
+        commit(); return c;
+      },
+      updateCase(id, patch, me) {
+        const c = getCase(id);
+        if ('status' in patch && patch.status !== c.status) { const from = c.status; c.status = patch.status;
+          if (from === 'Closed') { c.reopened = (c.reopened || 0) + 1; touch(c, me, 'reopened', 'reopened the case', { note: patch.reason }); }
+          else if (patch.status === 'Closed') touch(c, me, 'closed', 'closed the case', { note: patch.reason });
+          else touch(c, me, 'status', 'changed the status from ' + from + ' to ' + patch.status); }
+        if ('priority' in patch && patch.priority !== c.priority) { touch(c, me, 'priority', 'changed the priority from ' + c.priority + ' to ' + patch.priority); c.priority = patch.priority; }
+        if ('team' in patch && patch.team !== c.team) { touch(c, me, 'handoff', 'moved the case from ' + c.team + ' to ' + patch.team + '. Owner reset to Unassigned', { note: patch.reason }); c.team = patch.team; c.owner = null; if (c.status !== 'Closed') c.status = 'Open'; }
+        if ('owner' in patch && patch.owner !== c.owner) { c.owner = patch.owner;
+          if (patch.owner === me) touch(c, me, 'claim', 'assigned the case to themselves'); else touch(c, me, 'owner', patch.owner ? 'assigned the case to ' + nameOf(patch.owner) : 'moved the case back to the ' + c.team + ' queue');
+          if (patch.owner && c.status === 'Open') { touch(c, me, 'status', 'changed the status from Open to In Progress'); c.status = 'In Progress'; } }
+        if ('title' in patch && patch.title !== c.title) { c.title = patch.title; c.titleEdited = true; touch(c, me, 'edit', 'changed the title'); }
+        if ('description' in patch && patch.description !== c.description) { c.description = patch.description; touch(c, me, 'edit', 'edited the description'); }
+        commit();
+      },
+      addFiles(kind, id, files, me) { const x = kind === 'case' ? getCase(id) : getTask(id); x.files.push(...files.map((f) => ({ ...f, by: me, at: Date.now() })));
+        const c = kind === 'case' ? x : getCase(x.caseId); touch(c, me, 'files', 'added ' + files.length + (files.length === 1 ? ' file' : ' files') + (kind === 'task' ? ' to ' + x.id : ''), kind === 'task' ? { task: x.id } : {}); commit(); },
+      removeFile(kind, id, fileId, me) { const x = kind === 'case' ? getCase(id) : getTask(id); const f = x.files.find((y) => y.id === fileId); x.files = x.files.filter((y) => y.id !== fileId);
+        const c = kind === 'case' ? x : getCase(x.caseId); touch(c, me, 'files', 'removed ' + f.name, kind === 'task' ? { task: x.id } : {}); commit(); },
+      comment(id, text, me) { const c = getCase(id); c.comments.push({ by: me, at: Date.now(), text }); touch(c, me, 'comment', 'added a comment'); commit(); },
+      createTask(caseId, d, me, silent) {
+        const id = 'TASK-' + DB.seq.task++; const c = getCase(caseId);
+        const t = { id, caseId, action: d.action, team: d.team, assignee: d.assignee || null, status: d.assignee ? 'In Progress' : 'Open', priority: d.priority || c.priority, due: Date.now() + DUE[d.due || 'tomorrow'][1] * DAY,
+          createdBy: me, createdAt: Date.now(), instructions: d.instructions, amount: d.amount, files: (d.files || []).map((f) => ({ ...f, by: me, at: Date.now() })), responses: [] };
+        DB.tasks.push(t);
+        touch(c, me, 'task-created', 'created ' + id + ' ' + d.action + ' for ' + d.team + (d.assignee ? ', assigned to ' + nameOf(d.assignee) : ' (unassigned)'), { task: id });
+        if (!silent) commit(); return t;
+      },
+      updateTask(id, patch, me) {
+        const t = getTask(id), c = getCase(t.caseId);
+        if ('team' in patch && patch.team !== t.team) { touch(c, me, 'task-handoff', 'moved ' + id + ' from ' + t.team + ' to ' + patch.team + '. Assignee reset to Unassigned', { task: id, note: patch.reason }); t.team = patch.team; t.assignee = null; if (t.status !== 'Closed') t.status = 'Open'; }
+        if ('assignee' in patch && patch.assignee !== t.assignee) { t.assignee = patch.assignee;
+          touch(c, me, patch.assignee === me ? 'task-claim' : 'task-assign', patch.assignee === me ? 'assigned ' + id + ' to themselves' : patch.assignee ? 'assigned ' + id + ' to ' + nameOf(patch.assignee) : 'moved ' + id + ' back to the ' + t.team + ' queue', { task: id });
+          if (patch.assignee && t.status === 'Open') t.status = 'In Progress'; }
+        if ('status' in patch && patch.status !== t.status) { const from = t.status; t.status = patch.status;
+          if (patch.status === 'Closed') { t.closedBy = me; t.closedAt = Date.now(); touch(c, me, 'task-closed', 'closed ' + id, { task: id, note: patch.note }); }
+          else if (from === 'Closed') { t.closedBy = null; touch(c, me, 'task-reopened', 'reopened ' + id, { task: id }); }
+          else touch(c, me, 'task-status', 'changed ' + id + ' from ' + from + ' to ' + patch.status, { task: id }); }
+        if ('priority' in patch && patch.priority !== t.priority) { t.priority = patch.priority; touch(c, me, 'task-status', 'changed the priority of ' + id + ' to ' + patch.priority, { task: id }); }
+        commit();
+      },
+      respond(id, text, me) { const t = getTask(id); t.responses.push({ by: me, at: Date.now(), text }); touch(getCase(t.caseId), me, 'task-reply', 'replied on ' + id, { task: id }); commit(); },
+    };
+
+    /* ====================================================================
+       HELPERS
+       ==================================================================== */
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const p2 = (x) => String(x).padStart(2, '0');
+    const fmt = (t) => { const d = new Date(t); return d.getDate() + ' ' + MON[d.getMonth()] + ', ' + p2(d.getHours()) + ':' + p2(d.getMinutes()); };
+    const ago = (t) => { const s = (Date.now() - t) / 1000; if (s < 60) return 'just now'; if (s < 3600) return Math.floor(s / 60) + ' min ago'; if (s < 86400) return Math.floor(s / 3600) + 'h ago'; const d = Math.floor(s / 86400); return d === 1 ? 'yesterday' : d + ' days ago'; };
+    const dueText = (t) => { if (t.status === 'Closed') return 'Done ' + ago(t.closedAt || t.due); const h = (t.due - Date.now()) / HOUR; if (h < 0) return 'Overdue'; if (h < 24) return 'Due in ' + Math.max(1, Math.round(h)) + 'h'; return 'Due ' + fmt(t.due).split(',')[0]; };
+    const size = (b) => b > 1e6 ? (b / 1e6).toFixed(1) + ' MB' : b < 1000 ? '<1 KB' : Math.round(b / 1000) + ' KB';
+    const autoTitle = (d) => { const base = d.sub || (d.type ? d.type === 'Complaint' ? 'Complaint' : d.type : 'New case'); const n = d.items.length; return base + ' – ' + (d.order || 'no order') + (n ? ' (' + n + (n === 1 ? ' item)' : ' items)') : ''); };
+    const openTasks = (caseId) => tasksOf(caseId).filter((t) => t.status !== 'Closed');
+    const ini = (n) => n.split(' ').map((x) => x[0]).join('').slice(0, 2).toUpperCase();
+    const avatarUrl = (a) => 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64"><rect width="64" height="64" rx="32" fill="#E6F2F5"/><text x="32" y="41" font-family="Open Sans, sans-serif" font-size="24" font-weight="600" text-anchor="middle" fill="#0F6E8A">' + ini(a.name) + '</text></svg>');
+    const AVA_TONE = { 'Customer Care': 'info', 'Finance': 'emerald', 'Production Support': 'purple', 'Logistics': 'brown' };
+
+    // Router: #/path?a=b
+    function parseHash() { const h = location.hash.replace(/^#/, '') || '/'; const [path, qs] = h.split('?'); const q = Object.fromEntries(new URLSearchParams(qs || '')); return { parts: path.split('/').filter(Boolean), q, path }; }
+    function useRoute() { const [r, setR] = useState(parseHash()); useEffect(() => { const f = () => setR(parseHash()); addEventListener('hashchange', f); return () => removeEventListener('hashchange', f); }, []); return r; }
+    const go = (h) => { location.hash = h; };
+    const withQ = (patch) => { const r = parseHash(); const q = { ...r.q, ...patch }; Object.keys(q).forEach((k) => (q[k] === null || q[k] === undefined) && delete q[k]); const s = new URLSearchParams(q).toString(); return '#' + r.path + (s ? '?' + s : ''); };
+    const openCase = (id) => withQ({ task: null, case: id });
+    const openTask = (id) => withQ({ case: null, task: id });
+
+    const App = createContext(null);
+    const useApp = () => useContext(App);
+
+    /* ====================================================================
+       SMALL SHARED PIECES
+       ==================================================================== */
+    function Person({ id, team, muted }) {
+      if (!id) return html`<${Text} as="span" variant="medium" tone="subtle">${team ? team + ' queue' : 'Unassigned'}<//>`;
+      const a = agent(id);
+      return html`<${Stack} direction="horizontal" gap=${8} align="center"><${Badge} size="small" tone=${AVA_TONE[a?.team] || 'base'}>${ini(a?.name || id)}<//><${Text} as="span" variant="medium" tone=${muted ? 'subtle' : 'base'}>${a?.name || id}<//><//>`;
+    }
+    const StatusBadge = ({ s, task }) => html`<${Badge} tone=${(task ? TASK_TONE : CASE_TONE)[s] || 'base'}>${s}<//>`;
+    const PrioBadge = ({ p }) => html`<${Badge} size="small" tone=${PRIO_TONE[p]}>${p}<//>`;
+    const KV = ({ rows }) => html`<div className="kv">${rows.filter(Boolean).map(([k, v], i) => html`<${React.Fragment} key=${i}><${Text} as="span" variant="medium" tone="subtle">${k}<//><div className="wrap">${typeof v === 'string' ? html`<${Text} as="span" variant="medium">${v}<//>` : v}</div><//>`)}</div>`;
+
+    function FileList({ files, onRemove, emptyText }) {
+      if (!files.length) return html`<${Text} as="p" variant="medium" tone="subtle">${emptyText || 'No files yet.'}<//>`;
+      return html`<${Stack} gap=${8}>${files.map((f) => html`
+        <div className="file" key=${f.id}>
+          <div className="thumb">${PREVIEWS[f.id] || f.data ? html`<img src=${PREVIEWS[f.id] || f.data} alt="" />` : f.kind === 'image' ? html`<${IconImage} />` : html`<${IconFile} />`}</div>
+          <${Stack} gap=${0}><${Text} as="span" variant="medium-semibold">${f.name}<//><${Text} as="span" variant="small" tone="subtle">${size(f.size) + (f.at ? ' · ' + nameOf(f.by) + ' · ' + ago(f.at) : ' · Added when you create the case')}<//><//>
+          ${onRemove ? html`<${IconButton} variant="tertiary" size="small" aria-label=${'Remove ' + f.name} icon=${html`<${IconTrash} />`} onPress=${() => onRemove(f.id)} />` : null}
+        </div>`)}<//>`;
+    }
+    const readData = (file) => new Promise((res) => { if (!file.type.startsWith('image/') || file.size > 400000) return res(null); const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => res(null); r.readAsDataURL(file); });
+    async function toFiles(list) { return Promise.all([...(list || [])].map(async (file) => { const id = 'f' + Math.random().toString(36).slice(2, 9); const kind = file.type.startsWith('image/') ? 'image' : 'file'; if (kind === 'image') PREVIEWS[id] = URL.createObjectURL(file); const data = await readData(file); return { id, name: file.name, size: file.size, kind, ...(data ? { data } : {}) }; })); }
+    const AddFiles = ({ onAdd, label }) => html`
+      <${FileTrigger} allowsMultiple onSelect=${async (l) => { if (l && l.length) onAdd(await toFiles(l)); }}>
+        <${Button} variant="secondary" size="small" iconStart=${html`<${IconUpload} />`}>${label || 'Add files'}<//>
+      <//>`;
+
+    function CaseTable({ rows, label, empty, showAssign }) {
+      const { me } = useApp();
+      return html`
+        <${TableContainer} aria-label=${label}>
+          <${Table}>
+            <${TableHeader}><${TableHeaderRow}>
+              <${TableHeaderCell} columnKey="id">Case no.<//>
+              <${TableHeaderCell} columnKey="title">Title<//>
+              <${TableHeaderCell} columnKey="status">Status<//>
+              <${TableHeaderCell} columnKey="prio">Priority<//>
+              <${TableHeaderCell} columnKey="team">Assigned team<//>
+              <${TableHeaderCell} columnKey="owner">Owner<//>
+              <${TableHeaderCell} columnKey="cust">Customer<//>
+              <${TableHeaderCell} columnKey="upd">Updated<//>
+              ${showAssign ? html`<${TableHeaderCell} columnKey="act"><span /><//>` : null}
+            <//><//>
+            <${TableBody}>
+              ${rows.length ? rows.map((c) => html`
+                <${TableBodyRow} key=${c.id}>
+                  <${TableBodyCell} columnKey="id"><span className="nowrap"><${Link} href=${openCase(c.id)}>${c.id}<//></span><//>
+                  <${TableBodyCell} columnKey="title"><span className="wrap">${c.title}</span><//>
+                  <${TableBodyCell} columnKey="status"><${StatusBadge} s=${c.status} /><//>
+                  <${TableBodyCell} columnKey="prio"><${PrioBadge} p=${c.priority} /><//>
+                  <${TableBodyCell} columnKey="team">${c.team}<//>
+                  <${TableBodyCell} columnKey="owner"><${Person} id=${c.owner} /><//>
+                  <${TableBodyCell} columnKey="cust">${CUSTOMERS[c.customer].name}<//>
+                  <${TableBodyCell} columnKey="upd"><span className="nowrap">${ago(c.updatedAt)}</span><//>
+                  ${showAssign ? html`<${TableBodyCell} columnKey="act">${!c.owner && c.status !== 'Closed' ? html`<${Button} size="small" onPress=${() => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); }}>Assign to me<//>` : null}<//>` : null}
+                <//>`) : html`<${TableEmptyState} title=${empty || 'No cases'} description="Cases show here as soon as they match." />`}
+            <//>
+          <//>
+        <//>`;
+    }
+    function TaskTable({ rows, label, empty, showAssign, showCase = true }) {
+      const { me } = useApp();
+      return html`
+        <${TableContainer} aria-label=${label}>
+          <${Table}>
+            <${TableHeader}><${TableHeaderRow}>
+              <${TableHeaderCell} columnKey="id">Task no.<//>
+              <${TableHeaderCell} columnKey="action">What’s needed<//>
+              ${showCase ? html`<${TableHeaderCell} columnKey="case">Case<//>` : null}
+              <${TableHeaderCell} columnKey="status">Status<//>
+              <${TableHeaderCell} columnKey="prio">Priority<//>
+              <${TableHeaderCell} columnKey="team">Assigned team<//>
+              <${TableHeaderCell} columnKey="who">Assignee<//>
+              <${TableHeaderCell} columnKey="due">Due<//>
+              ${showAssign ? html`<${TableHeaderCell} columnKey="act"><span /><//>` : null}
+            <//><//>
+            <${TableBody}>
+              ${rows.length ? rows.map((t) => html`
+                <${TableBodyRow} key=${t.id}>
+                  <${TableBodyCell} columnKey="id"><span className="nowrap"><${Link} href=${openTask(t.id)}>${t.id}<//></span><//>
+                  <${TableBodyCell} columnKey="action">${t.action}<//>
+                  ${showCase ? html`<${TableBodyCell} columnKey="case"><span className="nowrap"><${Link} href=${openCase(t.caseId)}>${t.caseId}<//></span><//>` : null}
+                  <${TableBodyCell} columnKey="status"><${StatusBadge} s=${t.status} task /><//>
+                  <${TableBodyCell} columnKey="prio"><${PrioBadge} p=${t.priority} /><//>
+                  <${TableBodyCell} columnKey="team">${t.team}<//>
+                  <${TableBodyCell} columnKey="who"><${Person} id=${t.assignee} /><//>
+                  <${TableBodyCell} columnKey="due"><span className="nowrap">${dueText(t)}</span><//>
+                  ${showAssign ? html`<${TableBodyCell} columnKey="act">${!t.assignee && t.status !== 'Closed' && (t.team === me.team || me.supervisor) ? html`<${Button} size="small" onPress=${() => { api.updateTask(t.id, { assignee: me.id }, me.id); toastQueue.success(t.id + ' is now yours'); }}>Assign to me<//>` : null}<//>` : null}
+                <//>`) : html`<${TableEmptyState} title=${empty || 'No tasks'} description="Tasks show here as soon as they match." />`}
+            <//>
+          <//>
+        <//>`;
+    }
+
+    /* ====================================================================
+       SIGN IN
+       ==================================================================== */
+    function Login({ onLogin }) {
+      const [confirm, setConfirm] = useState(false);
+      return html`
+        <div className="login-wrap">
+          <${Stack} gap=${32}>
+            <${Stack} gap=${8}>
+              <${Text} as="h1" variant="title-1">Sign in to Commerce Hub<//>
+              <${Text} as="p" variant="body" tone="subtle">National Pen Sandbox · Choose who you want to sign in as. Each agent has a journey you can try.<//>
+            <//>
+            <div className="gcards">
+              ${AGENTS.map((a) => html`
+                <${Card} key=${a.id}>
+                  <${CardHeader} iconStart=${html`<${Badge} size="large" tone=${AVA_TONE[a.team]}>${ini(a.name)}<//>`} title=${a.name} description=${a.role + ' · ' + a.team} />
+                  <${CardContent}>
+                    <${Stack} gap=${16}>
+                      <${Stack} gap=${4}>
+                        <${Text} as="p" variant="medium-semibold">${a.flow}<//>
+                        <${Text} as="p" variant="medium" tone="subtle">${a.steps}<//>
+                      <//>
+                      <${Button} variant="primary" fullWidth onPress=${() => onLogin(a.id)}>${'Sign in as ' + a.name.split(' ')[0]}<//>
+                    <//>
+                  <//>
+                <//>`)}
+            </div>
+            <${Stack} direction="horizontal" gap=${8} align="center">
+              <${Text} as="span" variant="small" tone="subtle">Work is saved in this browser, so cases you create stay when you switch agents.<//>
+              <${Button} variant="tertiary" size="small" iconStart=${html`<${IconRefresh} />`} onPress=${() => setConfirm(true)}>Start again with fresh data<//>
+            <//>
+          <//>
+          <${AlertDialog} tone="critical" title="Start again with fresh data?" isOpen=${confirm} onOpenChange=${setConfirm}>
+            <${AlertDialogBody}>Every case and task you created is removed, and the example cases come back.<//>
+            <${AlertDialogActions}>
+              <${Button} onPress=${() => setConfirm(false)}>Cancel<//>
+              <${Button} variant="primary" tone="critical" onPress=${() => { api.reset(); setConfirm(false); toastQueue.success('Fresh data loaded'); }}>Start again<//>
+            <//>
+          <//>
+        </div>`;
+    }
+
+    /* ====================================================================
+       DASHBOARD
+       ==================================================================== */
+    function StatCard({ title, count, hint, href, icon }) {
+      return html`<a href=${href} style=${{ textDecoration: 'none', color: 'inherit' }}>
+        <${Card} UNSAFE_className="stat">
+          <${CardContent}>
+            <${Stack} gap=${4}>
+              <${Stack} direction="horizontal" justify="space-between" align="center"><${Text} as="span" variant="medium-semibold" tone="subtle">${title}<//>${icon}<//>
+              <${Text} as="span" variant="title-2">${String(count)}<//>
+              <${Text} as="span" variant="small" tone="subtle">${hint}<//>
+            <//>
+          <//>
+        <//></a>`;
+    }
+    function Dashboard() {
+      const { me, startCreate } = useApp(); useDB();
+      const mine = DB.cases.filter((c) => c.owner === me.id && c.status !== 'Closed');
+      const queue = DB.cases.filter((c) => !c.owner && c.status !== 'Closed' && (me.supervisor || c.team === me.team));
+      const myTasks = DB.tasks.filter((t) => t.assignee === me.id && t.status !== 'Closed');
+      const teamTasks = DB.tasks.filter((t) => !t.assignee && t.status !== 'Closed' && (me.supervisor || t.team === me.team));
+      const created = DB.cases.filter((c) => c.createdBy === me.id).slice(0, 6);
+      return html`
+        <${UNSTABLE_PageHeader} title=${'👋 Hello ' + me.name + ','} description=${'Welcome to Commerce Hub. Here’s what needs you today. You’re in ' + me.team + '.'}
+          actions=${html`<${Button} variant="primary" iconStart=${html`<${IconAddCircle} />`} onPress=${() => startCreate({})}>Create case<//>`} />
+        <${UNSTABLE_PageContent}>
+          <${Stack} gap=${32}>
+            <div className="g4">
+              <${StatCard} title="My open cases" count=${mine.length} hint="Cases you own" href="#/cases?tab=mine" icon=${html`<${IconUser} />`} />
+              <${StatCard} title=${me.supervisor ? 'Unassigned cases' : 'Unassigned in ' + me.team} count=${queue.length} hint="Waiting for someone to pick up" href="#/cases?tab=queue" icon=${html`<${IconListBullets} />`} />
+              <${StatCard} title="My tasks" count=${myTasks.length} hint="Tasks assigned to you" href="#/cases?tab=mytasks" icon=${html`<${IconCheck} />`} />
+              <${StatCard} title=${me.supervisor ? 'Unassigned tasks' : 'Unassigned team tasks'} count=${teamTasks.length} hint=${me.supervisor ? 'Across every team' : 'For ' + me.team} href="#/cases?tab=teamtasks" icon=${html`<${IconUsers} />`} />
+            </div>
+            <div className="g2">
+              <${Card}>
+                <${CardHeader} title="My cases" description=${mine.length + (mine.length === 1 ? ' case' : ' cases')} tools=${html`<${Link} href="#/cases?tab=mine">View all<//>`} />
+                <${CardContent}><${MiniCases} rows=${mine} empty="No open cases. Pick one up from the team queue." /><//>
+              <//>
+              <${Card}>
+                <${CardHeader} title="My tasks" description=${myTasks.length + (myTasks.length === 1 ? ' task' : ' tasks')} tools=${html`<${Link} href="#/cases?tab=mytasks">View all<//>`} />
+                <${CardContent}><${MiniTasks} rows=${myTasks} empty="No tasks assigned to you." /><//>
+              <//>
+              <${Card}>
+                <${CardHeader} title=${'Team queue · ' + (me.supervisor ? 'all teams' : me.team)} description="Unassigned cases. Assign one to yourself to start." tools=${html`<${Link} href="#/cases?tab=queue">View all<//>`} />
+                <${CardContent}><${MiniCases} rows=${queue} claim empty="The queue is empty." /><//>
+              <//>
+              <${Card}>
+                <${CardHeader} title="Cases created by me" description="Including cases now owned by someone else" tools=${html`<${Link} href="#/cases?tab=all">View all<//>`} />
+                <${CardContent}><${MiniCases} rows=${created} empty="You haven’t created any cases yet." /><//>
+              <//>
+            </div>
+          <//>
+        <//>`;
+    }
+    function MiniCases({ rows, empty, claim }) {
+      const { me } = useApp();
+      return html`<${TableContainer} aria-label="Cases"><${Table}>
+        <${TableHeader}><${TableHeaderRow}>
+          <${TableHeaderCell} columnKey="id">Case no.<//><${TableHeaderCell} columnKey="title">Title<//><${TableHeaderCell} columnKey="status">Status<//><${TableHeaderCell} columnKey="p">Priority<//>
+          <${TableHeaderCell} columnKey="x">${claim ? 'Team' : 'Owner'}<//>${claim ? html`<${TableHeaderCell} columnKey="a"><span /><//>` : null}
+        <//><//>
+        <${TableBody}>${rows.length ? rows.map((c) => html`<${TableBodyRow} key=${c.id}>
+          <${TableBodyCell} columnKey="id"><span className="nowrap"><${Link} href=${openCase(c.id)}>${c.id}<//></span><//>
+          <${TableBodyCell} columnKey="title"><span className="wrap">${c.title}</span><//>
+          <${TableBodyCell} columnKey="status"><${StatusBadge} s=${c.status} /><//>
+          <${TableBodyCell} columnKey="p"><${PrioBadge} p=${c.priority} /><//>
+          <${TableBodyCell} columnKey="x">${claim ? c.team : html`<${Person} id=${c.owner} />`}<//>
+          ${claim ? html`<${TableBodyCell} columnKey="a"><${Button} size="small" onPress=${() => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); }}>Assign to me<//><//>` : null}
+        <//>`) : html`<${TableEmptyState} title=${empty} />`}<//>
+      <//><//>`;
+    }
+    function MiniTasks({ rows, empty }) {
+      return html`<${TableContainer} aria-label="Tasks"><${Table}>
+        <${TableHeader}><${TableHeaderRow}><${TableHeaderCell} columnKey="id">Task no.<//><${TableHeaderCell} columnKey="a">What’s needed<//><${TableHeaderCell} columnKey="c">Case<//><${TableHeaderCell} columnKey="s">Status<//><${TableHeaderCell} columnKey="d">Due<//><//><//>
+        <${TableBody}>${rows.length ? rows.map((t) => html`<${TableBodyRow} key=${t.id}>
+          <${TableBodyCell} columnKey="id"><span className="nowrap"><${Link} href=${openTask(t.id)}>${t.id}<//></span><//><${TableBodyCell} columnKey="a">${t.action}<//>
+          <${TableBodyCell} columnKey="c"><span className="nowrap"><${Link} href=${openCase(t.caseId)}>${t.caseId}<//></span><//><${TableBodyCell} columnKey="s"><${StatusBadge} s=${t.status} task /><//>
+          <${TableBodyCell} columnKey="d"><span className="nowrap">${dueText(t)}</span><//>
+        <//>`) : html`<${TableEmptyState} title=${empty} />`}<//>
+      <//><//>`;
+    }
+
+    /* ====================================================================
+       CASE MANAGEMENT
+       ==================================================================== */
+    function CaseManagement({ q }) {
+      const { me, startCreate } = useApp(); useDB();
+      const tab = q.tab || 'mine';
+      const [search, setSearch] = useState(''); const [st, setSt] = useState('open'); const [pr, setPr] = useState('all'); const [tm, setTm] = useState('all');
+      const match = (x, ...f) => !search || f.join(' ').toLowerCase().includes(search.toLowerCase());
+      const filt = (c) => (st === 'all' || (st === 'open' ? c.status !== 'Closed' : c.status === st)) && (pr === 'all' || c.priority === pr) && (tm === 'all' || c.team === tm);
+      const myTeam = (x) => me.supervisor || x.team === me.team;
+      const cases = {
+        mine: DB.cases.filter((c) => c.owner === me.id),
+        queue: DB.cases.filter((c) => !c.owner && myTeam(c)),
+        all: DB.cases,
+      };
+      const tasks = { mytasks: DB.tasks.filter((t) => t.assignee === me.id), teamtasks: DB.tasks.filter((t) => myTeam(t)) };
+      const cRows = (k) => cases[k].filter(filt).filter((c) => match(c, c.id, c.title, CUSTOMERS[c.customer].name, c.order));
+      const tRows = (k) => tasks[k].filter((t) => (st === 'all' || (st === 'open' ? t.status !== 'Closed' : t.status === st)) && (pr === 'all' || t.priority === pr) && (tm === 'all' || t.team === tm)).filter((t) => match(t, t.id, t.action, t.caseId));
+      const isTask = tab === 'mytasks' || tab === 'teamtasks';
+      const statuses = isTask ? TASK_STATUSES : CASE_STATUSES;
+      const count = (n) => html`<${Badge} size="small" tone="base">${String(n)}<//>`;
+      const openCount = (arr) => arr.filter((x) => x.status !== 'Closed').length;
+      const filters = html`
+        <${Stack} direction="horizontal" gap=${16} align="end" wrap>
+          <div style=${{ flex: '1 1 320px' }}><${SearchField} label="Search" placeholder=${isTask ? 'Task no., what’s needed or case no.' : 'Case no., title, customer or order'} value=${search} onChange=${setSearch} /></div>
+          <${Select} label="Status" value=${st} onChange=${(k) => setSt(k)}>
+            <${SelectItem} id="open">All open<//><${SelectItem} id="all">All, including closed<//>${statuses.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}
+          <//>
+          <${Select} label="Priority" value=${pr} onChange=${(k) => setPr(k)}><${SelectItem} id="all">All priorities<//>${PRIORITIES.map((p) => html`<${SelectItem} key=${p} id=${p}>${p}<//>`)}<//>
+          <${Select} label="Assigned team" value=${tm} onChange=${(k) => setTm(k)}><${SelectItem} id="all">All teams<//>${TEAMS.map((p) => html`<${SelectItem} key=${p} id=${p}>${p}<//>`)}<//>
+        <//>`;
+      return html`
+        <${UNSTABLE_PageHeader} title="Case management" description="Cases and the tasks on them. Unassigned work waits in each team’s queue until someone assigns it to themselves."
+          breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/cases">Case management<//><//>`}
+          actions=${html`<${Button} variant="primary" iconStart=${html`<${IconAddCircle} />`} onPress=${() => startCreate({})}>Create case<//>`} />
+        <${UNSTABLE_PageContent}>
+          <${Tabs} aria-label="Case management" selectedKey=${tab} onSelectionChange=${(k) => go('#/cases?tab=' + k)}>
+            <${TabList}>
+              <${Tab} id="mine" badge=${count(openCount(cases.mine))}>My cases<//>
+              <${Tab} id="queue" badge=${count(openCount(cases.queue))}>${me.supervisor ? 'Team queues' : 'Team queue'}<//>
+              <${Tab} id="mytasks" badge=${count(openCount(tasks.mytasks))}>My tasks<//>
+              <${Tab} id="teamtasks" badge=${count(tasks.teamtasks.filter((t) => !t.assignee && t.status !== 'Closed').length)}>Team tasks<//>
+              <${Tab} id="all">All cases<//>
+            <//>
+            <${TabPanels}>
+              <${TabPanel} id="mine"><${Stack} gap=${16}>${filters}<${CaseTable} label="My cases" rows=${cRows('mine')} empty="No cases" /><//><//>
+              <${TabPanel} id="queue"><${Stack} gap=${16}>
+                <${Text} as="p" variant="medium" tone="subtle">${me.supervisor ? 'Unassigned cases for every team.' : 'Unassigned cases for ' + me.team + '. Assign one to yourself and it moves to In Progress.'}<//>
+                ${filters}<${CaseTable} label="Team queue" rows=${cRows('queue')} showAssign empty="The queue is empty" /><//><//>
+              <${TabPanel} id="mytasks"><${Stack} gap=${16}>${filters}<${TaskTable} label="My tasks" rows=${tRows('mytasks')} empty="No tasks" /><//><//>
+              <${TabPanel} id="teamtasks"><${Stack} gap=${16}>
+                <${Text} as="p" variant="medium" tone="subtle">${me.supervisor ? 'Tasks for every team.' : 'Tasks sent to ' + me.team + '. Unassigned ones wait for someone in the team.'}<//>
+                ${filters}<${TaskTable} label="Team tasks" rows=${tRows('teamtasks')} showAssign empty="No tasks" /><//><//>
+              <${TabPanel} id="all"><${Stack} gap=${16}>${filters}<${CaseTable} label="All cases" rows=${cRows('all')} empty="No cases" /><//><//>
+            <//>
+          <//>
+        <//>`;
+    }
+
+    /* ====================================================================
+       CUSTOMERS, CUSTOMER, ORDER
+       ==================================================================== */
+    function Customers() {
+      const [q, setQ] = useState('');
+      const rows = Object.entries(CUSTOMERS).filter(([, c]) => !q || (c.name + c.company + c.email).toLowerCase().includes(q.toLowerCase()));
+      return html`
+        <${UNSTABLE_PageHeader} title="Customers" breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/customers">Customers<//><//>`} />
+        <${UNSTABLE_PageContent}><${Stack} gap=${16}>
+          <${SearchField} label="Search" placeholder="Name, company or email" value=${q} onChange=${setQ} />
+          <${TableContainer} aria-label="Customers"><${Table}>
+            <${TableHeader}><${TableHeaderRow}><${TableHeaderCell} columnKey="n">Name<//><${TableHeaderCell} columnKey="c">Company<//><${TableHeaderCell} columnKey="e">Email<//><${TableHeaderCell} columnKey="o">Orders<//><${TableHeaderCell} columnKey="k">Open cases<//><//><//>
+            <${TableBody}>${rows.map(([k, c]) => html`<${TableBodyRow} key=${k}>
+              <${TableBodyCell} columnKey="n"><${Link} href=${'#/customers/' + k}>${c.name}<//><//><${TableBodyCell} columnKey="c">${c.company}<//><${TableBodyCell} columnKey="e">${c.email}<//>
+              <${TableBodyCell} columnKey="o">${String(ordersOf(k).length)}<//><${TableBodyCell} columnKey="k">${String(DB.cases.filter((x) => x.customer === k && x.status !== 'Closed').length)}<//>
+            <//>`)}<//>
+          <//><//>
+        <//><//>`;
+    }
+    function CustomerPage({ id, q }) {
+      useDB(); const c = CUSTOMERS[id]; const { startCreate } = useApp();
+      const tab = q.tab || 'orders'; const cs = DB.cases.filter((x) => x.customer === id);
+      return html`
+        <${UNSTABLE_PageHeader} title=${c.name} description=${c.company + ' · ' + c.email + ' · ' + c.phone}
+          breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/customers">Customers<//><${BreadcrumbItem} href=${'#/customers/' + id}>${c.name}<//><//>`}
+          actions=${html`<${Button} iconStart=${html`<${IconAddCircle} />`} onPress=${() => startCreate({ customer: id })}>Create case<//>`} />
+        <${UNSTABLE_PageContent}>
+          <${Tabs} aria-label="Customer" selectedKey=${tab} onSelectionChange=${(k) => go('#/customers/' + id + '?tab=' + k)}>
+            <${TabList}><${Tab} id="orders">Orders<//><${Tab} id="cases" badge=${html`<${Badge} size="small" tone="base">${String(cs.filter((x) => x.status !== 'Closed').length)}<//>`}>Cases<//><${Tab} id="notes" isDisabled>Notes<//><${Tab} id="quotes" isDisabled>Quotes<//><${Tab} id="addresses" isDisabled>Addresses<//><//>
+            <${TabPanels}>
+              <${TabPanel} id="orders">
+                <${TableContainer} aria-label="Orders"><${Table}>
+                  <${TableHeader}><${TableHeaderRow}><${TableHeaderCell} columnKey="o">Order<//><${TableHeaderCell} columnKey="d">Created<//><${TableHeaderCell} columnKey="s">Status<//><${TableHeaderCell} columnKey="i">Items<//><${TableHeaderCell} columnKey="t">Total<//><${TableHeaderCell} columnKey="c">Cases<//><//><//>
+                  <${TableBody}>${ordersOf(id).map((o) => { const n = DB.cases.filter((x) => x.order === o && x.status !== 'Closed').length; return html`<${TableBodyRow} key=${o}>
+                    <${TableBodyCell} columnKey="o"><${Link} href=${'#/orders/' + o}>${o}<//><//><${TableBodyCell} columnKey="d">${ORDERS[o].date}<//><${TableBodyCell} columnKey="s">${ORDERS[o].status}<//>
+                    <${TableBodyCell} columnKey="i">${String(ORDERS[o].items.length)}<//><${TableBodyCell} columnKey="t">${eur(orderTotal(ORDERS[o]))}<//>
+                    <${TableBodyCell} columnKey="c">${n ? html`<${Badge} size="small" tone="warning">${n + ' open'}<//>` : '—'}<//>
+                  <//>`; })}<//>
+                <//><//>
+              <//>
+              <${TabPanel} id="cases"><${CaseTable} label="Customer cases" rows=${cs} empty="No cases for this customer" /><//>
+              <${TabPanel} id="notes"><span /><//><${TabPanel} id="quotes"><span /><//><${TabPanel} id="addresses"><span /><//>
+            <//>
+          <//>
+        <//>`;
+    }
+    const TODAY_REASON = { reason: 'Opens the existing Commerce Hub flow. Not part of this prototype.' };
+    function OrderPage({ no, q }) {
+      useDB(); const { startCreate } = useApp(); const o = ORDERS[no]; const c = CUSTOMERS[o.customer];
+      const [sel, setSel] = useState([]);
+      const tab = q.tab || 'items';
+      const cs = DB.cases.filter((x) => x.order === no); const open = cs.filter((x) => x.status !== 'Closed');
+      const itemCases = (iid) => open.filter((x) => x.items.includes(iid));
+      const price = o.items.reduce((s, i) => s + i.price, 0);
+      return html`
+        <${UNSTABLE_PageHeader} title=${no} description=${c.name + ' · ' + c.email + ' · ' + c.phone}
+          breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/customers">Customers<//><${BreadcrumbItem} href=${'#/customers/' + o.customer}>${c.name}<//><${BreadcrumbItem} href=${'#/orders/' + no}>${no}<//><//>`}
+          actions=${html`<${Stack} direction="horizontal" gap=${8}>
+            <${Button} variant="primary" iconStart=${html`<${IconAddCircle} />`} onPress=${() => startCreate({ order: no, items: sel })}>Create case<//>
+            <${Button} isDisabled=${TODAY_REASON}>Reprint<//><${Button} isDisabled=${TODAY_REASON}>Refund<//><${Button} isDisabled=${TODAY_REASON}>Release<//><${Button} isDisabled=${TODAY_REASON}>Cancel<//>
+            <${MenuRoot}><${IconButton} variant="tertiary" icon=${html`<${IconMenuMoreVertical} />`} aria-label="More actions" /><${Menu}><${MenuItem}>Care Review App<//><${MenuItem}>Download VAT invoice<//><${MenuItem}>View order JSON<//><//><//>
+          <//>`} />
+        <${UNSTABLE_PageContent}><${Stack} gap=${24}>
+          ${open.length ? html`<${Callout} tone="info" title=${open.length + (open.length === 1 ? ' open case on this order' : ' open cases on this order')}>
+            <${Stack} direction="horizontal" gap=${16} wrap>${open.map((x) => html`<${Link} key=${x.id} href=${openCase(x.id)}>${x.id + ' · ' + x.title + ' (' + x.status + ')'}<//>`)}<//><//>` : null}
+          <div className="g3">
+            <${Card}><${CardHeader} title="Order status" /><${CardContent}><${KV} rows=${[['Status', html`<${Badge} tone=${o.status === 'Order delivered' ? 'success' : 'info'}>${o.status}<//>`], ['Created', o.date], ['Shipping', o.ship]]} /><//><//>
+            <${Card}><${CardHeader} title="Shipping details" /><${CardContent}><${KV} rows=${[['Name', c.name], ['Address', o.address], ['Phone', c.phone]]} /><//><//>
+            <${Card}><${CardHeader} title="Pricing" /><${CardContent}><${KV} rows=${[['Price (' + o.items.length + ' items)', eur(price)], ['Shipping fee', eur(39.98)], ['Taxes', eur(price * 0.23)], ['Total', html`<${Text} as="span" variant="title-5">${eur(orderTotal(o))}<//>`]]} /><//><//>
+          </div>
+          <${Tabs} aria-label="Order" selectedKey=${tab} onSelectionChange=${(k) => go('#/orders/' + no + '?tab=' + k)}>
+            <${TabList}><${Tab} id="items">Line items<//><${Tab} id="shipment">Shipment info<//><${Tab} id="pricing" isDisabled>Pricing history<//><${Tab} id="events" isDisabled>Events<//><${Tab} id="cases" badge=${html`<${Badge} size="small" tone="base">${String(open.length)}<//>`}>Cases<//><//>
+            <${TabPanels}>
+              <${TabPanel} id="items"><${Stack} gap=${16}>
+                <${Card}><${CardContent}><${Stack} direction="horizontal" justify="space-between" align="center" wrap gap=${12}>
+                  <${Checkbox} isSelected=${sel.length === o.items.length} isIndeterminate=${sel.length > 0 && sel.length < o.items.length} onChange=${(v) => setSel(v ? o.items.map((i) => i.id) : [])}>${sel.length + ' out of ' + o.items.length + ' items selected'}<//>
+                  <${Stack} direction="horizontal" gap=${8}>
+                    <${Button} size="small" iconStart=${html`<${IconAddCircle} />`} isDisabled=${!sel.length} onPress=${() => startCreate({ order: no, items: sel })}>Create case for selected<//>
+                    <${Button} size="small" variant="tertiary" isDisabled=${TODAY_REASON}>Refund<//><${Button} size="small" variant="tertiary" isDisabled=${TODAY_REASON}>Replace<//><${Button} size="small" variant="tertiary" isDisabled=${TODAY_REASON}>Cancel<//>
+                  <//>
+                <//><//><//>
+                <div className="gitems">${o.items.map((it) => { const ic = itemCases(it.id); const on = sel.includes(it.id); return html`
+                  <${Card} key=${it.id}><${CardContent}><${Stack} gap=${12}>
+                    <${Stack} direction="horizontal" justify="space-between" align="start" gap=${8}>
+                      <${Checkbox} isSelected=${on} onChange=${(v) => setSel(v ? [...sel, it.id] : sel.filter((x) => x !== it.id))}>${it.name}<//>
+                      <${MenuRoot}><${IconButton} variant="tertiary" size="small" icon=${html`<${IconMenuMoreVertical} />`} aria-label=${'Actions for ' + it.name} />
+                        <${Menu} onAction=${(k) => k === 'case' ? startCreate({ order: no, items: [it.id] }) : k === 'view' ? go('#/orders/' + no + '?tab=cases') : toastQueue.info('Opens the existing Commerce Hub flow')}>
+                          <${MenuItem} id="cancel">Cancel item<//><${MenuItem} id="refund">Refund item<//><${MenuItem} id="reprint">Reprint item<//><${MenuItem} id="case">Create case<//><${MenuItem} id="view">View cases<//>
+                        <//><//>
+                    <//>
+                    <${Stack} direction="horizontal" gap=${8} wrap><${Badge} tone=${it.status === 'Delivered' ? 'success' : it.status === 'Shipped' ? 'info' : 'base'}>${it.status}<//>
+                      ${ic.map((x) => html`<${Link} key=${x.id} href=${openCase(x.id)}><${Badge} tone="warning" iconStart=${html`<${IconAttachment} />`}>${x.id}<//><//>`)}<//>
+                    <div className="item-img"><${IconDeliveryBox} /></div>
+                    <${KV} rows=${[['Total quantity', String(it.qty)], ['Product', html`<${CopyInline}>${it.sku}<//>`], ['Item total', eur(it.price)]]} />
+                  <//><//><//>`; })}</div>
+              <//><//>
+              <${TabPanel} id="shipment"><${Text} as="p" variant="body">${'Shipped ' + o.ship.toLowerCase() + ' to ' + o.address + '.'}<//><//>
+              <${TabPanel} id="pricing"><span /><//><${TabPanel} id="events"><span /><//>
+              <${TabPanel} id="cases"><${Stack} gap=${16}>
+                <${Stack} direction="horizontal" justify="space-between" align="center"><${Text} as="p" variant="medium" tone="subtle">Cases about the whole order and about single items. Closed cases stay here.<//>
+                  <${Button} size="small" iconStart=${html`<${IconAddCircle} />`} onPress=${() => startCreate({ order: no, items: [] })}>Create case<//><//>
+                <${CaseTable} label="Cases on this order" rows=${cs} empty="No cases on this order" />
+              <//><//>
+            <//>
+          <//>
+        <//><//>`;
+    }
+
+    /* ====================================================================
+       CREATE CASE (drawer)
+       ==================================================================== */
+    function TaskFields({ t, set, caseTeam, errors = {} }) {
+      return html`<${Stack} gap=${16}>
+        <div className="gform">
+          <${Select} label="What’s needed" isRequired value=${t.action || null} placeholder="Choose an action" isInvalid=${!!errors.action} error=${errors.action}
+            onChange=${(k) => set({ ...t, action: k, team: ACTIONS[k] || t.team || caseTeam, assignee: '' })}>
+            ${Object.keys(ACTIONS).map((a) => html`<${SelectItem} key=${a} id=${a} description=${ACTIONS[a] ? 'Usually ' + ACTIONS[a] : ''}>${a}<//>`)}
+          <//>
+          <${Select} label="Assigned team" isRequired value=${t.team || null} placeholder="Choose a team" isInvalid=${!!errors.team} error=${errors.team} onChange=${(k) => set({ ...t, team: k, assignee: '' })}>
+            ${TEAMS.map((x) => html`<${SelectItem} key=${x} id=${x}>${x}<//>`)}
+          <//>
+          <${Select} label="Assignee" value=${t.assignee || 'none'} isDisabled=${!t.team} description="Leave unassigned to send it to the team’s queue." onChange=${(k) => set({ ...t, assignee: k === 'none' ? '' : k })}>
+            <${SelectItem} id="none">${'Unassigned (' + (t.team || 'team') + ' queue)'}<//>
+            ${membersOf(t.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name}<//>`)}
+          <//>
+          <${Select} label="Due" value=${t.due || 'tomorrow'} onChange=${(k) => set({ ...t, due: k })}>${Object.entries(DUE).map(([k, [l]]) => html`<${SelectItem} key=${k} id=${k}>${l}<//>`)}<//>
+        </div>
+        ${t.action === 'Refund' || t.action === 'Credit note' ? html`<${TextField} label="Amount (EUR)" value=${t.amount || ''} onChange=${(v) => set({ ...t, amount: v })} />` : null}
+        <${TextArea} label="Instructions" isRequired rows=${3} value=${t.instructions || ''} isInvalid=${!!errors.instructions} error=${errors.instructions} onChange=${(v) => set({ ...t, instructions: v })}
+          description="The task also gets the case description, tagged items and files automatically." />
+      <//>`;
+    }
+    function CreateCase({ init, onClose }) {
+      const { me } = useApp();
+      const [customer, setCustomer] = useState(init.order ? ORDERS[init.order].customer : init.customer || null);
+      const [order, setOrder] = useState(init.order || null);
+      const [d, setD] = useState({ items: init.items || [], type: null, category: null, sub: null, title: '', titleEdited: false, description: '', priority: 'Medium', team: me.team, owner: 'me', channel: 'Phone', files: [] });
+      const [task, setTask] = useState(null);
+      const [tried, setTried] = useState(false);
+      const upd = (p) => setD((x) => { const n = { ...x, ...p }; if (!n.titleEdited) n.title = autoTitle({ ...n, order }); return n; });
+      useEffect(() => { if (!d.titleEdited) setD((x) => ({ ...x, title: autoTitle({ ...x, order }) })); }, [order]);
+      const o = order && ORDERS[order];
+      const dup = order && DB.cases.find((c) => c.order === order && c.status !== 'Closed' && (d.sub ? c.sub === d.sub : true));
+      const err = tried ? {
+        customer: !customer && 'Choose a customer.', order: !order && 'Choose an order.', type: !d.type && 'Choose a case type.',
+        category: d.type === 'Complaint' && !d.category && 'Choose a category.', sub: d.type === 'Complaint' && !d.sub && 'Choose a subcategory.',
+        title: !d.title.trim() && 'Add a title.', description: !d.description.trim() && 'Describe what happened.',
+      } : {};
+      const tErr = tried && task ? { action: !task.action && 'Choose an action.', team: !task.team && 'Choose a team.', instructions: !task.instructions?.trim() && 'Add instructions.' } : {};
+      const valid = customer && order && d.type && (d.type !== 'Complaint' || (d.category && d.sub)) && d.title.trim() && d.description.trim() && (!task || (task.action && task.team && task.instructions?.trim()));
+      const submit = () => {
+        setTried(true); if (!valid) return;
+        const c = api.createCase({ ...d, customer, order, owner: d.owner === 'me' ? me.id : null, task: task ? { ...task, assignee: task.assignee || null } : null }, me.id);
+        toastQueue.success(c.id + ' created' + (task ? ' with 1 task' : '') + (d.owner === 'me' ? '. You’re the owner.' : '. It’s in the ' + d.team + ' queue.'));
+        onClose(c.id);
+      };
+      const suggest = d.sub && SUGGEST[d.sub];
+      return html`
+        <${Drawer} title="Create case" size="large" isOpen onOpenChange=${(v) => !v && onClose()}>
+          <${DrawerBody}>
+            <${Stack} gap=${32}>
+              <${Stack} gap=${16}>
+                <${Text} as="h3" variant="title-5">Customer and order<//>
+                ${init.order ? html`<div className="gform">
+                  <${TextField} label="Customer" isReadOnly value=${CUSTOMERS[customer].name + ' · ' + CUSTOMERS[customer].company} />
+                  <${TextField} label="Order" isReadOnly value=${order} />
+                  <${TextField} label="Email" isReadOnly value=${CUSTOMERS[customer].email} />
+                  <${TextField} label="Contact number" isReadOnly value=${CUSTOMERS[customer].phone} />
+                </div>` : html`<div className="gform">
+                  <${Select} label="Customer" isRequired value=${customer} placeholder="Choose a customer" isInvalid=${!!err.customer} error=${err.customer} onChange=${(k) => { setCustomer(k); setOrder(null); upd({ items: [] }); }}>
+                    ${Object.entries(CUSTOMERS).map(([k, c]) => html`<${SelectItem} key=${k} id=${k} description=${c.email}>${c.name + ' · ' + c.company}<//>`)}
+                  <//>
+                  <${Select} label="Order" isRequired value=${order} placeholder=${customer ? 'Choose an order' : 'Choose a customer first'} isDisabled=${!customer} isInvalid=${!!err.order} error=${err.order} onChange=${(k) => { setOrder(k); upd({ items: [] }); }}>
+                    ${(customer ? ordersOf(customer) : []).map((k) => html`<${SelectItem} key=${k} id=${k} description=${ORDERS[k].date + ' · ' + ORDERS[k].status}>${k}<//>`)}
+                  <//>
+                </div>`}
+                ${o ? html`<${CheckboxGroup} label="Items this case is about" description="Optional. Leave all unticked if the case is about the whole order." value=${d.items} onChange=${(v) => upd({ items: v })}>
+                  ${o.items.map((it) => html`<${Checkbox} key=${it.id} value=${it.id}>${it.name + ' · Qty ' + it.qty + ' · ' + eur(it.price)}<//>`)}
+                <//>` : null}
+                ${dup ? html`<${Callout} tone="warning" title=${'There’s already an open case on this order: ' + dup.id}>
+                  <${Stack} gap=${8}><${Text} as="p" variant="medium">${dup.title + ' · ' + dup.status + ' · Owner: ' + nameOf(dup.owner)}<//>
+                    <${Text} as="p" variant="medium">If it’s the same problem, add a task or a comment to that case instead.<//>
+                    <${Link} href=${openCase(dup.id)}>${'Open ' + dup.id}<//><//>
+                <//>` : null}
+              <//>
+              <${Divider} />
+              <${Stack} gap=${16}>
+                <${Text} as="h3" variant="title-5">What’s the case about?<//>
+                <div className="gform">
+                  <${Select} label="How did they get in touch?" value=${d.channel} onChange=${(k) => upd({ channel: k })}>${['Phone', 'Web email', 'Chat', 'Callback'].map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}<//>
+                  <${Select} label="Case type" isRequired value=${d.type} placeholder="Choose a case type" isInvalid=${!!err.type} error=${err.type} onChange=${(k) => upd({ type: k, category: null, sub: null })}>
+                    ${CASE_TYPES.map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}
+                  <//>
+                  ${d.type === 'Complaint' ? html`
+                    <${Select} label="Category" isRequired value=${d.category} placeholder="Choose a category" isInvalid=${!!err.category} error=${err.category} onChange=${(k) => upd({ category: k, sub: null })}>${Object.keys(CATEGORIES).map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}<//>
+                    <${Select} label="Subcategory" isRequired value=${d.sub} isDisabled=${!d.category} placeholder=${d.category ? 'Choose a subcategory' : 'Choose a category first'} isInvalid=${!!err.sub} error=${err.sub} onChange=${(k) => upd({ sub: k })}>${(CATEGORIES[d.category] || []).map((c) => html`<${SelectItem} key=${c} id=${c}>${c}<//>`)}<//>` : null}
+                </div>
+                <${TextField} label="Title" isRequired value=${d.title} isInvalid=${!!err.title} error=${err.title} onChange=${(v) => setD((x) => ({ ...x, title: v, titleEdited: true }))}
+                  description=${d.titleEdited ? 'You changed the title, so it won’t update automatically.' : 'Filled in from the case type, order and items. You can change it.'} />
+                <${TextArea} label="Description" isRequired rows=${4} value=${d.description} isInvalid=${!!err.description} error=${err.description} onChange=${(v) => upd({ description: v })}
+                  description="In the customer’s words: what happened and what they want. Don’t include card or payment details." />
+                <${Stack} gap=${8}>
+                  <${Text} as="span" variant="medium-semibold">Attachments<//>
+                  <${Text} as="span" variant="small" tone="subtle">Photos, screenshots or documents the customer sent. You can add several at once.<//>
+                  <${FileList} files=${d.files} onRemove=${(id) => upd({ files: d.files.filter((f) => f.id !== id) })} emptyText="No files added." />
+                  <div><${AddFiles} onAdd=${(fs) => upd({ files: [...d.files, ...fs] })} /></div>
+                <//>
+              <//>
+              <${Divider} />
+              <${Stack} gap=${16}>
+                <${Text} as="h3" variant="title-5">Who works on it<//>
+                <div className="gform">
+                  <${Select} label="Priority" value=${d.priority} onChange=${(k) => upd({ priority: k })}>${PRIORITIES.map((p) => html`<${SelectItem} key=${p} id=${p}>${p}<//>`)}<//>
+                  <${Select} label="Assigned team" value=${d.team} onChange=${(k) => upd({ team: k, owner: k === me.team ? d.owner : 'none' })}>${TEAMS.map((p) => html`<${SelectItem} key=${p} id=${p}>${p}<//>`)}<//>
+                  <${Select} label="Owner" value=${d.owner} onChange=${(k) => upd({ owner: k })} description=${d.owner === 'me' ? 'Status starts as In Progress.' : 'Status starts as Open, in the team’s queue.'}>
+                    ${d.team === me.team ? html`<${SelectItem} id="me">${'Me (' + me.name + ')'}<//>` : null}
+                    <${SelectItem} id="none">${'Unassigned (' + d.team + ' queue)'}<//>
+                  <//>
+                </div>
+              <//>
+              <${Divider} />
+              <${Stack} gap=${16}>
+                <${Stack} direction="horizontal" justify="space-between" align="center">
+                  <${Stack} gap=${4}><${Text} as="h3" variant="title-5">First task<//><${Text} as="span" variant="small" tone="subtle">Optional. Send work to another team straight away, for example a refund to Finance.<//><//>
+                  ${task ? html`<${Button} variant="tertiary" size="small" tone="critical" iconStart=${html`<${IconTrash} />`} onPress=${() => setTask(null)}>Remove task<//>` : null}
+                <//>
+                ${task ? html`<${TaskFields} t=${task} set=${setTask} caseTeam=${d.team} errors=${tErr} />` : html`<${Stack} direction="horizontal" gap=${8} wrap>
+                  ${suggest ? html`<${Button} iconStart=${html`<${IconAddCircle} />`} onPress=${() => setTask({ action: suggest, team: ACTIONS[suggest], due: 'tomorrow', instructions: '' })}>${'Add ' + suggest + ' for ' + ACTIONS[suggest]}<//>` : null}
+                  <${Button} variant=${suggest ? 'tertiary' : 'secondary'} iconStart=${html`<${IconAddCircle} />`} onPress=${() => setTask({ action: null, team: null, due: 'tomorrow', instructions: '' })}>${suggest ? 'Add a different task' : 'Add a task'}<//>
+                <//>`}
+              <//>
+              ${tried && !valid ? html`<${Alert} tone="critical" title="Some details are missing">Check the highlighted fields.<//>` : null}
+            <//>
+          <//>
+          <${DrawerActions}>
+            <${Button} onPress=${() => onClose()}>Cancel<//>
+            <${Button} variant="primary" onPress=${submit}>Create case<//>
+          <//>
+        <//>`;
+    }
+
+    /* ====================================================================
+       CASE (drawer + full page)
+       ==================================================================== */
+    function Lifecycle({ c }) {
+      const evs = c.events; const by = (type) => evs.filter((e) => e.type === type);
+      const steps = [];
+      const created = by('created')[0];
+      steps.push({ icon: IconAddCircle, title: 'Opened by ' + nameOf(created.by), sub: fmt(created.at) + ' · ' + created.text.replace('opened the case', 'Opened').replace(/^Opened$/, 'Opened'), done: true });
+      for (const e of evs) {
+        if (e.type === 'claim') steps.push({ icon: IconUser, title: 'Assigned to themselves: ' + nameOf(e.by), sub: fmt(e.at), done: true });
+        if (e.type === 'owner') steps.push({ icon: IconUser, title: e.text.replace('assigned the case to', 'Assigned to').replace('moved the case back to the', 'Back to the'), sub: 'by ' + nameOf(e.by) + ' · ' + fmt(e.at), done: true });
+        if (e.type === 'handoff') steps.push({ icon: IconArrowRight, title: 'Handed off: ' + e.text.replace('moved the case from ', '').replace('. Owner reset to Unassigned', ''), sub: 'by ' + nameOf(e.by) + ' · ' + fmt(e.at) + ' · owner reset' + (e.note ? ' · “' + e.note + '”' : ''), done: true });
+        if (e.type === 'task-created') { const t = getTask(e.task); if (!t) continue;
+          const claim = evs.find((x) => x.task === t.id && (x.type === 'task-claim' || x.type === 'task-assign'));
+          const closed = [...evs].reverse().find((x) => x.task === t.id && x.type === 'task-closed');
+          steps.push({ icon: IconCheck, task: t, title: t.id + ' · ' + t.action + ' → ' + t.team, done: t.status === 'Closed', now: t.status !== 'Closed',
+            sub: 'Created by ' + nameOf(t.createdBy) + ' · ' + (t.assignee ? (claim && claim.type === 'task-claim' ? 'picked up by ' : 'assigned to ') + nameOf(t.assignee) : 'waiting in the ' + t.team + ' queue') + (t.status === 'Closed' && closed ? ' · closed by ' + nameOf(closed.by) + ' ' + ago(closed.at) : '') });
+        }
+        if (e.type === 'closed') steps.push({ icon: IconLock, title: 'Closed by ' + nameOf(e.by), sub: fmt(e.at) + (e.note ? ' · “' + e.note + '”' : ''), done: true });
+        if (e.type === 'reopened') steps.push({ icon: IconActionUndo, title: 'Reopened by ' + nameOf(e.by), sub: fmt(e.at) + (e.note ? ' · “' + e.note + '”' : ''), now: true });
+      }
+      if (c.status !== 'Closed') steps.push({ icon: IconClock, title: c.owner ? 'Now with ' + nameOf(c.owner) + ' · ' + c.status : 'Waiting in the ' + c.team + ' queue', sub: 'Close the case when every task is done', now: true });
+      return html`<div className="life">${steps.map((s, i) => html`<${React.Fragment} key=${i}>
+        <div className=${'life-dot ' + (s.now ? 'now' : s.done ? 'done' : '')}>${html`<${s.icon} />`}</div>
+        <${Stack} gap=${0}>
+          <${Text} as="span" variant="medium-semibold">${s.task ? html`<${Link} href=${openTask(s.task.id)}>${s.title}<//>` : s.title}<//>
+          <${Text} as="span" variant="small" tone="subtle">${s.sub}<//>
+        <//>
+        ${i < steps.length - 1 ? html`<div className="life-line"></div><div></div>` : null}
+      <//>`)}</div>`;
+    }
+    function ActivityTable({ c }) {
+      const [f, setF] = useState('all');
+      const kind = (e) => e.type.startsWith('task') ? 'tasks' : e.type === 'comment' ? 'comments' : e.type === 'files' ? 'files' : 'case';
+      const rows = [...c.events].reverse().filter((e) => f === 'all' || kind(e) === f);
+      return html`<${Stack} gap=${16}>
+        <div style=${{ maxWidth: 280 }}><${Select} label="Show" value=${f} onChange=${setF}>
+          <${SelectItem} id="all">Everything<//><${SelectItem} id="case">Case changes<//><${SelectItem} id="tasks">Tasks<//><${SelectItem} id="comments">Comments<//><${SelectItem} id="files">Files<//>
+        <//></div>
+        <${TableContainer} aria-label="Activity"><${Table}>
+          <${TableHeader}><${TableHeaderRow}><${TableHeaderCell} columnKey="t">Date and time<//><${TableHeaderCell} columnKey="w">Who<//><${TableHeaderCell} columnKey="e">What happened<//><//><//>
+          <${TableBody}>${rows.length ? rows.map((e, i) => html`<${TableBodyRow} key=${i}>
+            <${TableBodyCell} columnKey="t"><span className="nowrap">${fmt(e.at)}</span><//>
+            <${TableBodyCell} columnKey="w"><${Person} id=${e.by} /><//>
+            <${TableBodyCell} columnKey="e"><${Stack} gap=${2}><span className="wrap">${e.text}</span>${e.note ? html`<${Text} as="span" variant="small" tone="subtle">${'“' + e.note + '”'}<//>` : null}<//><//>
+          <//>`) : html`<${TableEmptyState} title="Nothing here yet" />`}<//>
+        <//><//>
+      <//>`;
+    }
+    function Comments({ c }) {
+      const { me } = useApp(); const [t, setT] = useState('');
+      return html`<${Stack} gap=${16}>
+        ${c.comments.length ? c.comments.map((m, i) => html`<div key=${i} className=${'bubble' + (m.by === me.id ? ' bubble-mine' : '')}><${Stack} gap=${4}>
+          <${Stack} direction="horizontal" gap=${8} align="center"><${Text} as="span" variant="medium-semibold">${nameOf(m.by)}<//><${Text} as="span" variant="small" tone="subtle">${fmt(m.at)}<//><//>
+          <${Text} as="p" variant="medium" UNSAFE_className="pre">${m.text}<//>
+        <//></div>`) : html`<${Text} as="p" variant="medium" tone="subtle">No comments yet.<//>`}
+        <${TextArea} label="Add a comment" rows=${3} value=${t} onChange=${setT} description="Everyone working on this case can see comments." />
+        <div><${Button} isDisabled=${!t.trim()} onPress=${() => { api.comment(c.id, t.trim(), me.id); setT(''); toastQueue.success('Comment added'); }}>Add comment<//></div>
+      <//>`;
+    }
+    function AddTaskModal({ c, isOpen, onOpenChange }) {
+      const { me } = useApp(); const [t, setT] = useState({}); const [tried, setTried] = useState(false);
+      useEffect(() => { if (isOpen) { const s = SUGGEST[c.sub]; setT({ action: s || null, team: s ? ACTIONS[s] : null, due: 'tomorrow', instructions: '' }); setTried(false); } }, [isOpen]);
+      const errors = tried ? { action: !t.action && 'Choose an action.', team: !t.team && 'Choose a team.', instructions: !t.instructions?.trim() && 'Add instructions.' } : {};
+      const ok = t.action && t.team && t.instructions?.trim();
+      return html`<${ModalDialog} title=${'Add a task to ' + c.id} size="medium" isOpen=${isOpen} onOpenChange=${onOpenChange}>
+        <${ModalDialogBody}><${TaskFields} t=${t} set=${setT} caseTeam=${c.team} errors=${errors} /><//>
+        <${ModalDialogActions}>
+          <${Button} onPress=${() => onOpenChange(false)}>Cancel<//>
+          <${Button} variant="primary" onPress=${() => { setTried(true); if (!ok) return; const nt = api.createTask(c.id, { ...t, assignee: t.assignee || null }, me.id); onOpenChange(false); toastQueue.success(nt.id + ' sent to ' + (nt.assignee ? nameOf(nt.assignee) : 'the ' + nt.team + ' queue')); }}>Send task<//>
+        <//>
+      <//>`;
+    }
+    function CaseBody({ id, mode }) {
+      useDB(); const { me } = useApp(); const c = getCase(id);
+      const [tab, setTab] = useState('overview'); const [addOpen, setAddOpen] = useState(false);
+      const [hand, setHand] = useState(null); const [handNote, setHandNote] = useState('');
+      const [closeOpen, setCloseOpen] = useState(false); const [reopenOpen, setReopenOpen] = useState(false); const [note, setNote] = useState('');
+      const [editTitle, setEditTitle] = useState(false); const [titleV, setTitleV] = useState(c.title);
+      if (!c) return html`<${Alert} tone="critical" title="Case not found" />`;
+      const ts = tasksOf(c.id); const open = ts.filter((t) => t.status !== 'Closed');
+      const canClaim = !c.owner && c.status !== 'Closed' && (c.team === me.team || me.supervisor);
+      const closeBtn = c.status === 'Closed'
+        ? html`<${Button} iconStart=${html`<${IconActionUndo} />`} onPress=${() => { setNote(''); setReopenOpen(true); }}>Reopen case<//>`
+        : html`<${Button} iconStart=${html`<${IconLock} />`} isDisabled=${open.length ? { reason: 'Close or cancel the ' + open.length + (open.length === 1 ? ' open task' : ' open tasks') + ' first.' } : false} onPress=${() => { setNote(''); setCloseOpen(true); }}>Close case<//>`;
+      const o = ORDERS[c.order]; const cu = CUSTOMERS[c.customer];
+      const details = html`<${Card}><${CardHeader} title="Details" description="Changes save straight away" /><${CardContent}><${Stack} gap=${16}>
+        <${Select} label="Status" value=${c.status} onChange=${(k) => { if (k === 'Closed') { if (open.length) { toastQueue.warning('Close the open tasks first'); return; } setNote(''); setCloseOpen(true); return; } if (c.status === 'Closed') { setNote(''); setReopenOpen(true); return; } api.updateCase(c.id, { status: k }, me.id); }}>
+          ${CASE_STATUSES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+        <${Select} label="Priority" value=${c.priority} onChange=${(k) => api.updateCase(c.id, { priority: k }, me.id)}>${PRIORITIES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+        <${Select} label="Assigned team" value=${c.team} description="Moving it to another team clears the owner, so it lands in that team’s queue." onChange=${(k) => { if (k !== c.team) { setHandNote(''); setHand(k); } }}>${TEAMS.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+        <${Stack} gap=${8}>
+          <${Select} label="Owner" value=${c.owner || 'none'} onChange=${(k) => api.updateCase(c.id, { owner: k === 'none' ? null : k }, me.id)}>
+            <${SelectItem} id="none">${'Unassigned (' + c.team + ' queue)'}<//>${membersOf(c.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name + (a.id === me.id ? ' (me)' : '')}<//>`)}
+          <//>
+          ${canClaim ? html`<div><${Button} size="small" variant="tertiary" iconStart=${html`<${IconUser} />`} onPress=${() => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); }}>Assign to me<//></div>` : null}
+        <//>
+        <${Divider} />
+        <${KV} rows=${[['Case type', c.type + (c.sub ? ' · ' + c.category + ' › ' + c.sub : '')], ['Created by', nameOf(c.createdBy)], ['Created', fmt(c.createdAt)], ['Last updated', ago(c.updatedAt)], c.reopened ? ['Reopened', c.reopened + (c.reopened === 1 ? ' time' : ' times')] : null]} />
+      <//><//><//>`;
+      const custCard = html`<${Card}><${CardHeader} title="Customer and order" /><${CardContent}><${KV} rows=${[['Customer', html`<${Link} href=${'#/customers/' + c.customer}>${cu.name}<//>`], ['Company', cu.company], ['Email', cu.email], ['Phone', cu.phone], ['Order', html`<${Link} href=${'#/orders/' + c.order}>${c.order}<//>`], ['Items', c.items.length ? html`<${Stack} gap=${4}>${c.items.map((i) => html`<${Text} key=${i} as="span" variant="medium">${itemOf(c.order, i).name + ' · Qty ' + itemOf(c.order, i).qty}<//>`)}<//>` : 'Whole order']]} /><//><//>`;
+      const overview = html`<${Stack} gap=${24}>
+        <${Card}><${CardHeader} title="Description" /><${CardContent}><${Text} as="p" variant="body" UNSAFE_className="pre">${c.description}<//><//><//>
+        <${Card}><${CardHeader} title="Attachments" description=${c.files.length + (c.files.length === 1 ? ' file' : ' files')} tools=${html`<${AddFiles} onAdd=${(fs) => { api.addFiles('case', c.id, fs, me.id); toastQueue.success(fs.length + (fs.length === 1 ? ' file added' : ' files added')); }} />`} />
+          <${CardContent}><${FileList} files=${c.files} onRemove=${(fid) => api.removeFile('case', c.id, fid, me.id)} emptyText="No files yet. Add photos or documents from the customer." /><//><//>
+        <${Card}><${CardHeader} title="Lifecycle" description="Who did what, from opening to closing" /><${CardContent}><${Lifecycle} c=${c} /><//><//>
+        ${mode === 'drawer' ? custCard : null}
+      <//>`;
+      const tasksPanel = html`<${Stack} gap=${16}>
+        <${Stack} direction="horizontal" justify="space-between" align="center"><${Text} as="p" variant="medium" tone="subtle">${open.length + ' open · ' + (ts.length - open.length) + ' closed. Each task has its own team and assignee.'}<//>
+          <${Button} size="small" iconStart=${html`<${IconAddCircle} />`} isDisabled=${c.status === 'Closed' ? { reason: 'Reopen the case to add tasks.' } : false} onPress=${() => setAddOpen(true)}>Add task<//><//>
+        <${TaskTable} label="Tasks on this case" rows=${ts} showCase=${false} showAssign empty="No tasks yet" />
+      <//>`;
+      const tabs = html`<${Tabs} aria-label="Case" selectedKey=${tab} onSelectionChange=${setTab}>
+        <${TabList}>
+          <${Tab} id="overview">Overview<//>
+          <${Tab} id="tasks" badge=${html`<${Badge} size="small" tone="base">${String(ts.length)}<//>`}>Tasks<//>
+          <${Tab} id="comments" badge=${html`<${Badge} size="small" tone="base">${String(c.comments.length)}<//>`}>Comments<//>
+          <${Tab} id="activity" badge=${html`<${Badge} size="small" tone="base">${String(c.events.length)}<//>`}>Activity<//>
+        <//>
+        <${TabPanels}>
+          <${TabPanel} id="overview">${overview}<//><${TabPanel} id="tasks">${tasksPanel}<//><${TabPanel} id="comments"><${Comments} c=${c} /><//><${TabPanel} id="activity"><${ActivityTable} c=${c} /><//>
+        <//>
+      <//>`;
+      const actions = html`<${Stack} direction="horizontal" gap=${8} wrap align="center">
+        ${canClaim ? html`<${Button} variant="primary" iconStart=${html`<${IconUser} />`} onPress=${() => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); }}>Assign to me<//>` : null}
+        <${Button} iconStart=${html`<${IconAddCircle} />`} isDisabled=${c.status === 'Closed' ? { reason: 'Reopen the case to add tasks.' } : false} onPress=${() => setAddOpen(true)}>Add task<//>
+        ${closeBtn}
+        ${mode === 'drawer' ? html`<${Link} href=${'#/case/' + c.id}>Open full page<//>` : null}
+      <//>`;
+      const head = html`<${Stack} gap=${12}>
+        <${Stack} direction="horizontal" gap=${8} align="center" wrap><${StatusBadge} s=${c.status} /><${PrioBadge} p=${c.priority} /><${Text} as="span" variant="medium" tone="subtle">${c.team + ' · Owner: ' + nameOf(c.owner) + ' · Opened ' + ago(c.createdAt) + ' by ' + nameOf(c.createdBy)}<//><//>
+        ${editTitle ? html`<${Stack} direction="horizontal" gap=${8} align="end"><div style=${{ flex: 1 }}><${TextField} label="Title" value=${titleV} onChange=${setTitleV} /></div><${Button} variant="primary" onPress=${() => { api.updateCase(c.id, { title: titleV }, me.id); setEditTitle(false); }}>Save<//><${Button} onPress=${() => setEditTitle(false)}>Cancel<//><//>`
+          : mode === 'drawer' ? html`<${Stack} direction="horizontal" gap=${8} align="center"><${Text} as="h2" variant="title-4">${c.title}<//><${Button} variant="tertiary" size="small" onPress=${() => { setTitleV(c.title); setEditTitle(true); }}>Edit title<//><//>` : null}
+        ${actions}
+        ${open.length && c.status !== 'Closed' ? html`<${Text} as="span" variant="small" tone="subtle">${'Waiting on: ' + open.map((t) => t.action + ' (' + (t.assignee ? nameOf(t.assignee) : t.team + ' queue') + ')').join(', ')}<//>` : null}
+      <//>`;
+      const dialogs = html`
+        <${AddTaskModal} c=${c} isOpen=${addOpen} onOpenChange=${setAddOpen} />
+        <${AlertDialog} tone="info" title=${'Move ' + c.id + ' to ' + hand + '?'} isOpen=${!!hand} onOpenChange=${(v) => !v && setHand(null)}>
+          <${AlertDialogBody}><${Stack} gap=${16}><${Text} as="p" variant="body">${'The owner is cleared, so the case lands in the ' + hand + ' queue and someone there can assign it to themselves.'}<//>
+            <${TextArea} label="Note for the new team (optional)" rows=${2} value=${handNote} onChange=${setHandNote} /><//><//>
+          <${AlertDialogActions}><${Button} onPress=${() => setHand(null)}>Cancel<//><${Button} variant="primary" onPress=${() => { api.updateCase(c.id, { team: hand, reason: handNote.trim() || undefined }, me.id); toastQueue.success(c.id + ' moved to the ' + hand + ' queue'); setHand(null); }}>Move case<//><//>
+        <//>
+        <${AlertDialog} tone="info" title=${'Close ' + c.id + '?'} isOpen=${closeOpen} onOpenChange=${setCloseOpen}>
+          <${AlertDialogBody}><${Stack} gap=${16}><${Text} as="p" variant="body">Everyone on the case can still see it. You can reopen it later if the customer gets back in touch.<//>
+            <${TextArea} label="Closing note (optional)" rows=${2} value=${note} onChange=${setNote} /><//><//>
+          <${AlertDialogActions}><${Button} onPress=${() => setCloseOpen(false)}>Cancel<//><${Button} variant="primary" onPress=${() => { api.updateCase(c.id, { status: 'Closed', reason: note.trim() || undefined }, me.id); setCloseOpen(false); toastQueue.success(c.id + ' closed'); }}>Close case<//><//>
+        <//>
+        <${AlertDialog} tone="info" title=${'Reopen ' + c.id + '?'} isOpen=${reopenOpen} onOpenChange=${setReopenOpen}>
+          <${AlertDialogBody}><${Stack} gap=${16}><${Text} as="p" variant="body">The case goes back to In Progress. The timeline shows that you reopened it and why.<//>
+            <${TextArea} label="Why are you reopening it?" isRequired rows=${2} value=${note} onChange=${setNote} /><//><//>
+          <${AlertDialogActions}><${Button} onPress=${() => setReopenOpen(false)}>Cancel<//><${Button} variant="primary" isDisabled=${!note.trim()} onPress=${() => { api.updateCase(c.id, { status: 'In Progress', reason: note.trim() }, me.id); setReopenOpen(false); toastQueue.success(c.id + ' reopened'); }}>Reopen case<//><//>
+        <//>`;
+      if (mode === 'drawer') return html`<${Stack} gap=${24}>${head}<div className="split">${tabs}<${Stack} gap=${16}>${details}<//></div>${dialogs}<//>`;
+      return html`
+        <${UNSTABLE_PageHeader} title=${c.title} description=${c.id + ' · ' + cu.name + ' · ' + c.order}
+          breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/cases">Case management<//><${BreadcrumbItem} href=${'#/case/' + c.id}>${c.id}<//><//>`}
+          actions=${html`<${Button} variant="tertiary" onPress=${() => { setTitleV(c.title); setEditTitle(true); }}>Edit title<//>`} />
+        <${UNSTABLE_PageContent}><${Stack} gap=${24}>${head}<div className="split">${tabs}<${Stack} gap=${16}>${details}${custCard}<//></div><//>${dialogs}<//>`;
+    }
+
+    /* ====================================================================
+       TASK (drawer)
+       ==================================================================== */
+    function TaskBody({ id }) {
+      useDB(); const { me } = useApp(); const t = getTask(id);
+      const [txt, setTxt] = useState(''); const [hand, setHand] = useState(null); const [closeOpen, setCloseOpen] = useState(false); const [note, setNote] = useState('');
+      if (!t) return html`<${Alert} tone="critical" title="Task not found" />`;
+      const c = getCase(t.caseId); const cu = CUSTOMERS[c.customer];
+      const mine = t.assignee === me.id; const inTeam = t.team === me.team || me.supervisor;
+      const canClaim = !t.assignee && t.status !== 'Closed' && inTeam;
+      return html`<${Stack} gap=${24}>
+        <${Stack} gap=${12}>
+          <${Stack} direction="horizontal" gap=${8} align="center" wrap><${StatusBadge} s=${t.status} task /><${PrioBadge} p=${t.priority} /><${Text} as="span" variant="medium" tone="subtle">${t.team + ' · ' + (t.assignee ? 'Assignee: ' + nameOf(t.assignee) : 'Unassigned') + ' · ' + dueText(t) + ' · Created by ' + nameOf(t.createdBy) + ' ' + ago(t.createdAt)}<//><//>
+          <${Stack} direction="horizontal" gap=${8} wrap align="center">
+            ${canClaim ? html`<${Button} variant="primary" iconStart=${html`<${IconUser} />`} onPress=${() => { api.updateTask(t.id, { assignee: me.id }, me.id); toastQueue.success(t.id + ' is now yours'); }}>Assign to me<//>` : null}
+            ${t.status === 'Closed' ? html`<${Button} iconStart=${html`<${IconActionUndo} />`} onPress=${() => api.updateTask(t.id, { status: 'In Progress' }, me.id)}>Reopen task<//>`
+              : html`<${Button} iconStart=${html`<${IconCheck} />`} isDisabled=${!inTeam && !mine ? { reason: 'Only ' + t.team + ' can close this task.' } : false} onPress=${() => { setNote(''); setCloseOpen(true); }}>Close task<//>`}
+            <${Link} href=${openCase(c.id)}>${'Go to ' + c.id}<//>
+          <//>
+          ${!inTeam && !mine ? html`<${Callout} tone="info" title=${'This task is with ' + t.team}>You can follow it here. Only people in that team can reply or close it.<//>` : null}
+        <//>
+        <div className="split">
+          <${Stack} gap=${24}>
+            <${Card}><${CardHeader} title="What’s needed" description=${'From ' + nameOf(t.createdBy)} /><${CardContent}><${Stack} gap=${12}>
+              <${Text} as="p" variant="body" UNSAFE_className="pre">${t.instructions}<//>
+              ${t.amount ? html`<${KV} rows=${[['Amount', '€' + t.amount]]} />` : null}
+            <//><//><//>
+            <${Card}><${CardHeader} title="From the case" description="Shared automatically with this task. Read-only here." tools=${html`<span className="nowrap"><${Link} href=${openCase(c.id)}>${c.id}<//></span>`} />
+              <${CardContent}><${Stack} gap=${16}>
+                <${Text} as="p" variant="body-semibold">${c.title}<//>
+                <${KV} rows=${[['Case type', c.type + (c.sub ? ' · ' + c.sub : '')], ['Customer', cu.name + ' · ' + cu.company], ['Contact', cu.email + ' · ' + cu.phone], ['Order', html`<${Link} href=${'#/orders/' + c.order}>${c.order}<//>`],
+                  ['Items', c.items.length ? c.items.map((i) => itemOf(c.order, i).name + ' (Qty ' + itemOf(c.order, i).qty + ')').join(', ') : 'Whole order'], ['Case owner', nameOf(c.owner)]]} />
+                <${Text} as="p" variant="medium" UNSAFE_className="pre">${c.description}<//>
+                <${FileList} files=${c.files} emptyText="The case has no files." />
+              <//><//>
+            <//>
+            <${Card}><${CardHeader} title="Task files" description="Files added while working on this task" tools=${inTeam || mine ? html`<${AddFiles} onAdd=${(fs) => api.addFiles('task', t.id, fs, me.id)} />` : null} />
+              <${CardContent}><${FileList} files=${t.files} onRemove=${inTeam || mine ? (fid) => api.removeFile('task', t.id, fid, me.id) : null} emptyText="No task files yet." /><//><//>
+            <${Card}><${CardHeader} title="Responses" description=${'Between ' + t.team + ' and the case owner'} /><${CardContent}><${Stack} gap=${16}>
+              ${t.responses.length ? t.responses.map((r, i) => html`<div key=${i} className=${'bubble' + (r.by === me.id ? ' bubble-mine' : '')}><${Stack} gap=${4}>
+                <${Stack} direction="horizontal" gap=${8} align="center"><${Text} as="span" variant="medium-semibold">${nameOf(r.by)}<//><${Text} as="span" variant="small" tone="subtle">${fmt(r.at)}<//><//>
+                <${Text} as="p" variant="medium" UNSAFE_className="pre">${r.text}<//><//></div>`) : html`<${Text} as="p" variant="medium" tone="subtle">No responses yet.<//>`}
+              ${t.status !== 'Closed' ? html`<${TextArea} label="Your response" rows=${3} value=${txt} onChange=${setTxt} description="Tell the case owner what you did or found." />
+                <div><${Button} isDisabled=${!txt.trim()} onPress=${() => { api.respond(t.id, txt.trim(), me.id); setTxt(''); toastQueue.success('Response sent'); }}>Send response<//></div>` : null}
+            <//><//><//>
+          <//>
+          <${Card}><${CardHeader} title="Details" description="Changes save straight away" /><${CardContent}><${Stack} gap=${16}>
+            <${Select} label="Status" value=${t.status} onChange=${(k) => { if (k === 'Closed') { setNote(''); setCloseOpen(true); return; } api.updateTask(t.id, { status: k }, me.id); }}>${TASK_STATUSES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+            <${Select} label="Priority" value=${t.priority} onChange=${(k) => api.updateTask(t.id, { priority: k }, me.id)}>${PRIORITIES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+            <${Select} label="Assigned team" value=${t.team} description="Moving it clears the assignee, so it lands in that team’s queue." onChange=${(k) => k !== t.team && setHand(k)}>${TEAMS.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+            <${Select} label="Assignee" value=${t.assignee || 'none'} onChange=${(k) => api.updateTask(t.id, { assignee: k === 'none' ? null : k }, me.id)}>
+              <${SelectItem} id="none">${'Unassigned (' + t.team + ' queue)'}<//>${membersOf(t.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name + (a.id === me.id ? ' (me)' : '')}<//>`)}
+            <//>
+            <${Divider} />
+            <${KV} rows=${[['Task no.', t.id], ['Case', html`<span className="nowrap"><${Link} href=${openCase(c.id)}>${c.id}<//></span>`], ['Created by', nameOf(t.createdBy)], ['Created', fmt(t.createdAt)], ['Due', dueText(t)], t.closedBy ? ['Closed by', nameOf(t.closedBy) + ' · ' + fmt(t.closedAt)] : null]} />
+          <//><//><//>
+        </div>
+        <${AlertDialog} tone="info" title=${'Move ' + t.id + ' to ' + hand + '?'} isOpen=${!!hand} onOpenChange=${(v) => !v && setHand(null)}>
+          <${AlertDialogBody}>${'The assignee is cleared, so the task lands in the ' + hand + ' queue.'}<//>
+          <${AlertDialogActions}><${Button} onPress=${() => setHand(null)}>Cancel<//><${Button} variant="primary" onPress=${() => { api.updateTask(t.id, { team: hand }, me.id); toastQueue.success(t.id + ' moved to ' + hand); setHand(null); }}>Move task<//><//>
+        <//>
+        <${AlertDialog} tone="info" title=${'Close ' + t.id + '?'} isOpen=${closeOpen} onOpenChange=${setCloseOpen}>
+          <${AlertDialogBody}><${Stack} gap=${16}><${Text} as="p" variant="body">${'The case owner, ' + nameOf(c.owner) + ', sees that you closed it.'}<//>
+            <${TextArea} label="What did you do? (optional)" rows=${2} value=${note} onChange=${setNote} /><//><//>
+          <${AlertDialogActions}><${Button} onPress=${() => setCloseOpen(false)}>Cancel<//><${Button} variant="primary" onPress=${() => {
+            api.updateTask(t.id, { status: 'Closed', note: note.trim() || undefined }, me.id); setCloseOpen(false);
+            toastQueue.success(openTasks(c.id).length ? t.id + ' closed' : t.id + ' closed. Every task on ' + c.id + ' is done, so it’s back with ' + nameOf(c.owner) + '.'); }}>Close task<//><//>
+        <//>
+      <//>`;
+    }
+
+    /* ====================================================================
+       APP SHELL
+       ==================================================================== */
+    function Placeholder({ title }) {
+      return html`<${UNSTABLE_PageHeader} title=${title} breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/">${title}<//><//>`} />
+        <${UNSTABLE_PageContent}><${Callout} tone="info" title=${title + ' works as it does today'}>Nothing changes on this page for cases.<//><//>`;
+    }
+    function Root() {
+      const [meId, setMeId] = useState(() => localStorage.getItem(ME_KEY));
+      const [create, setCreate] = useState(null);
+      const r = useRoute(); useDB();
+      const me = agent(meId);
+      const login = (id) => { localStorage.setItem(ME_KEY, id); setMeId(id); go('#/'); toastQueue.success('Signed in as ' + agent(id).name); };
+      const logout = () => { localStorage.removeItem(ME_KEY); setMeId(null); go('#/'); };
+      const [search, setSearch] = useState('');
+      const doSearch = (v) => { const s = v.trim().toUpperCase(); setSearch('');
+        if (getCase(s)) go(openCase(s)); else if (getTask(s)) go(openTask(s)); else if (ORDERS[s]) go('#/orders/' + s);
+        else { const k = Object.keys(CUSTOMERS).find((k) => CUSTOMERS[k].name.toLowerCase().includes(v.trim().toLowerCase())); if (k) go('#/customers/' + k); else toastQueue.info('Nothing found for “' + v + '”'); } };
+      if (!me) return html`<${AppShell}><${AppHeader} title="Commerce Hub" titleLink=${{ href: '#/', target: '_self' }} /><${AppShellBody}><${Login} onLogin=${login} /><//><//><${ToastRegion} />`;
+      const [p0, p1] = r.parts;
+      let screen;
+      if (p0 === 'cases') screen = html`<${CaseManagement} q=${r.q} />`;
+      else if (p0 === 'case') screen = html`<${CaseBody} id=${p1} mode="page" />`;
+      else if (p0 === 'customers' && p1) screen = html`<${CustomerPage} id=${p1} q=${r.q} />`;
+      else if (p0 === 'customers') screen = html`<${Customers} />`;
+      else if (p0 === 'orders') screen = html`<${OrderPage} no=${p1} q=${r.q} />`;
+      else if (p0 === 'pending') screen = html`<${Placeholder} title="Pending orders" />`;
+      else if (p0 === 'create-customer') screen = html`<${Placeholder} title="Create customer" />`;
+      else if (p0 === 'campaign') screen = html`<${Placeholder} title="Campaign" />`;
+      else if (p0 === 'bulk') screen = html`<${Placeholder} title="Bulk remediation" />`;
+      else screen = html`<${Dashboard} />`;
+      const nav = p0 || 'dash';
+      const caseId = r.q.case, taskId = r.q.task;
+      const startCreate = (init) => setCreate(init);
+      return html`
+        <${App.Provider} value=${{ me, startCreate }}>
+          <${AppShell}>
+            <${AppHeader} title="Commerce Hub" titleLink=${{ href: '#/', target: '_self' }}
+              UNSTABLE_search=${html`<${SearchField} aria-label="Search" placeholder="Search a case, task, order or customer" value=${search} onChange=${setSearch} onSubmit=${doSearch} />`}
+              tools=${html`<${SimpleAuthTool} profile=${{ name: me.name, email: me.email, picture: avatarUrl(me) }} accountName=${'National Pen Sandbox · ' + me.team} onLoginRequested=${() => { }} onLogoutRequested=${logout} />`} />
+            <${SideNav}>
+              <${SideNavList}>
+                <${SideNavListItem} href="#/" icon=${html`<${IconHome} />`} isActive=${nav === 'dash'}>Dashboard<//>
+                <${SideNavListItem} href="#/pending" icon=${html`<${IconFileText} />`} isActive=${nav === 'pending'}>Pending orders<//>
+                <${SideNavListItem} href="#/cases" icon=${html`<${IconListBullets} />`} isActive=${nav === 'cases' || nav === 'case'}>Case management<//>
+                <${SideNavListItem} href="#/customers" icon=${html`<${IconUsers} />`} isActive=${nav === 'customers' || nav === 'orders'}>Customers<//>
+                <${SideNavListItem} href="#/create-customer" icon=${html`<${IconAddCircle} />`} isActive=${nav === 'create-customer'}>Create customer<//>
+                <${SideNavListItem} href="#/campaign" icon=${html`<${IconLoudspeaker} />`} isActive=${nav === 'campaign'}>Campaign<//>
+                <${SideNavListItem} href="#/bulk" icon=${html`<${IconLayers} />`} isActive=${nav === 'bulk'}>Bulk remediation<//>
+              <//>
+            <//>
+            <${AppShellBody}>
+              <${UNSTABLE_Page} width="full"><${React.Fragment} key=${r.path}>${screen}<//><//>
+            <//>
+          <//>
+          ${caseId && getCase(caseId) ? html`<${Drawer} key=${'c' + caseId} title=${caseId} size="large" isOpen onOpenChange=${(v) => !v && go(withQ({ case: null }))}><${DrawerBody}><${CaseBody} id=${caseId} mode="drawer" /><//><//>` : null}
+          ${taskId && getTask(taskId) ? html`<${Drawer} key=${'t' + taskId} title=${taskId + ' · ' + getTask(taskId).action} size="large" isOpen onOpenChange=${(v) => !v && go(withQ({ task: null }))}><${DrawerBody}><${TaskBody} id=${taskId} /><//><//>` : null}
+          ${create ? html`<${CreateCase} init=${create} onClose=${(newId) => { setCreate(null); if (newId) go(openCase(newId)); }} />` : null}
+          <${ToastRegion} />
+        <//>`;
+    }
+
+    createRoot(document.getElementById('root')).render(html`<${Root} />`);
+  </script>
+</body>
+</html>
