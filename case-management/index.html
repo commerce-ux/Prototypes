@@ -44,6 +44,24 @@
     .life-dot.done { background: var(--cim-bg-success-subtle); color: var(--cim-fg-success); }
     .life-dot.now { background: var(--cim-bg-accent-subtle); color: var(--cim-fg-accent); }
     .life-line { width: 2px; background: var(--cim-border-subtle); justify-self: center; min-height: 12px; }
+.cv { display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: var(--cim-space-40); align-items: start; }
+    .cv-main { min-width: 0; }
+    .cv-side { position: sticky; top: 0; }
+    .cv-sec { display: flex; flex-direction: column; gap: var(--cim-space-12); }
+    .tgrid { display: flex; flex-wrap: wrap; gap: var(--cim-space-12); align-items: stretch; }
+    .tile { width: 148px; display: flex; flex-direction: column; gap: var(--cim-space-8); }
+    .tile-img { height: 104px; border-radius: var(--cim-radius-8); background: var(--cim-bg-subtle); border: 1px solid var(--cim-border-subtle); display: grid; place-items: center; overflow: hidden; color: var(--cim-fg-muted); }
+    .tile-img img { width: 100%; height: 100%; object-fit: cover; }
+    .tile-add { height: 104px; width: 148px; }
+    .ellipsis { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .trows { border: 1px solid var(--cim-border-subtle); border-radius: var(--cim-radius-8); overflow: hidden; }
+    .trow { display: grid; grid-template-columns: 110px 96px minmax(0, 1fr) 150px 170px 90px 120px; gap: var(--cim-space-12); align-items: center; padding: var(--cim-space-12) var(--cim-space-16); border-bottom: 1px solid var(--cim-border-subtle); }
+    .trow:last-child, .irow:last-child { border-bottom: none; }
+    .irow { display: flex; gap: var(--cim-space-12); align-items: center; padding: var(--cim-space-12) var(--cim-space-16); border-bottom: 1px solid var(--cim-border-subtle); }
+    .composer { position: sticky; bottom: calc(-1 * var(--cim-space-24)); background: var(--cim-bg-base); padding: var(--cim-space-12) 0 var(--cim-space-24); border-top: 1px solid var(--cim-border-subtle); z-index: 1; }
+    .wide-drawer { width: 75vw !important; max-width: 75vw !important; }
+    @media (max-width: 1400px) { .trow { grid-template-columns: 100px 90px minmax(0, 1fr) 130px 150px; } .trow > :nth-child(6), .trow > :nth-child(7):empty { display: none; } }
+    @media (max-width: 1100px) { .cv { grid-template-columns: minmax(0, 1fr); } .cv-side { position: static; } .wide-drawer { width: 100vw !important; max-width: 100vw !important; } }
     .stat { cursor: pointer; height: 100%; }
     .item-img { height: 120px; border-radius: var(--cim-radius-6); background: var(--cim-bg-subtle); display: grid; place-items: center; color: var(--cim-fg-muted); }
     .login-wrap { max-width: 1120px; margin: 0 auto; padding: var(--cim-space-48) var(--cim-space-24); }
@@ -64,14 +82,14 @@
       Tabs, TabList, Tab, TabPanels, TabPanel, Breadcrumbs, BreadcrumbItem,
       TextField, TextArea, Select, SelectItem, SearchField, CopyInline, Checkbox, CheckboxGroup, FileTrigger,
       MenuRoot, Menu, MenuItem, ToastRegion, toastQueue,
-      ModalDialog, ModalDialogBody, ModalDialogActions, AlertDialog, AlertDialogBody, AlertDialogActions,
+      ModalDialog, ModalDialogBody, ModalDialogActions, ToggleButtonGroup, ToggleButton, Disclosure, AlertDialog, AlertDialogBody, AlertDialogActions,
       Drawer, DrawerBody, DrawerActions,
       TableContainer, Table, TableHeader, TableHeaderRow, TableHeaderCell, TableBody, TableBodyRow, TableBodyCell, TableEmptyState,
     } from '@cimpress-ui/react';
     import {
       IconHome, IconListBullets, IconUsers, IconFileText, IconAddCircle, IconLoudspeaker, IconLayers, IconMenuMoreVertical,
       IconUpload, IconFile, IconImage, IconTrash, IconCheck, IconUser, IconArrowRight, IconClock, IconExternalLink,
-      IconActionRedo, IconActionUndo, IconChat, IconLock, IconDeliveryBox, IconCoinsBill, IconRefresh, IconAttachment,
+      IconActionRedo, IconActionUndo, IconPencil, IconChat, IconLock, IconDeliveryBox, IconCoinsBill, IconRefresh, IconAttachment,
     } from '@cimpress-ui/react/icons';
 
     const html = htm.bind(React.createElement);
@@ -879,70 +897,147 @@
         <//>
       <//>`;
     }
+    const Field = ({ label, children }) => html`<${Stack} gap=${4}><${Text} as="span" variant="small-semibold" tone="subtle">${label}<//><div className="wrap">${typeof children === 'string' ? html`<${Text} as="span" variant="medium">${children}<//>` : children}</div><//>`;
+    const Section = ({ title, tools, children }) => html`<section className="cv-sec"><${Stack} direction="horizontal" justify="space-between" align="center" gap=${12}><${Text} as="h3" variant="title-6">${title}<//>${tools || null}<//>${children}</section>`;
+    function Thumbs({ files, onRemove, onAdd, emptyText }) {
+      return html`<div className="tgrid">
+        ${files.map((f) => html`<div className="tile" key=${f.id}>
+          <div className="tile-img">${PREVIEWS[f.id] || f.data ? html`<img src=${PREVIEWS[f.id] || f.data} alt="" />` : f.kind === 'image' ? html`<${IconImage} />` : html`<${IconFile} />`}</div>
+          <${Stack} direction="horizontal" gap=${4} align="start" justify="space-between">
+            <${Stack} gap=${0} UNSAFE_style=${{ minWidth: 0 }}><${Text} as="span" variant="small-semibold" UNSAFE_className="ellipsis">${f.name}<//><${Text} as="span" variant="small" tone="subtle">${size(f.size) + (f.by ? ' · ' + nameOf(f.by).split(' ')[0] : '')}<//><//>
+            ${onRemove ? html`<${IconButton} variant="tertiary" size="small" aria-label=${'Remove ' + f.name} icon=${html`<${IconTrash} />`} onPress=${() => onRemove(f.id)} />` : null}
+          <//>
+        </div>`)}
+        ${onAdd ? html`<${FileTrigger} allowsMultiple onSelect=${async (l) => { if (l && l.length) onAdd(await toFiles(l)); }}><${Button} variant="secondary" UNSAFE_className="tile-add" iconStart=${html`<${IconUpload} />`}>Add files<//><//>` : null}
+        ${!files.length && !onAdd ? html`<${Text} as="p" variant="medium" tone="subtle">${emptyText || 'No files.'}<//>` : null}
+      </div>`;
+    }
+    function TaskRows({ tasks }) {
+      const { me } = useApp();
+      if (!tasks.length) return html`<${Text} as="p" variant="medium" tone="subtle">No tasks yet. Add one when another team needs to help, for example Finance for a refund.<//>`;
+      return html`<div className="trows">${tasks.map((t) => html`<div className="trow" key=${t.id}>
+        <${StatusBadge} s=${t.status} task />
+        <span className="nowrap"><${Link} href=${openTask(t.id)}>${t.id}<//></span>
+        <${Stack} gap=${0} UNSAFE_style=${{ minWidth: 0 }}><${Text} as="span" variant="medium-semibold">${t.action}<//><${Text} as="span" variant="small" tone="subtle" UNSAFE_className="ellipsis">${t.instructions}<//><//>
+        <${Text} as="span" variant="medium" tone="subtle">${t.team}<//>
+        <${Person} id=${t.assignee} team=${t.team} />
+        <${Text} as="span" variant="small" tone=${dueText(t) === 'Overdue' ? 'critical' : 'subtle'} UNSAFE_className="nowrap">${dueText(t)}<//>
+        <div>${!t.assignee && t.status !== 'Closed' && (t.team === me.team || me.supervisor) ? html`<${Button} size="small" onPress=${() => { api.updateTask(t.id, { assignee: me.id }, me.id); toastQueue.success(t.id + ' is now yours'); }}>Assign to me<//>` : null}</div>
+      </div>`)}</div>`;
+    }
+    function History({ c }) {
+      const [mode, setMode] = useState(new Set(['key']));
+      const key = [...mode][0] || 'key';
+      return html`<${Stack} gap=${16}>
+        <${ToggleButtonGroup} aria-label="History view" selectionMode="single" disallowEmptySelection selectedKeys=${mode} onSelectionChange=${(k) => k.size && setMode(k)}>
+          <${ToggleButton} value="key" size="small">Key moments<//><${ToggleButton} value="all" size="small">Everything<//>
+        <//>
+        ${key === 'key' ? html`<${Lifecycle} c=${c} />` : html`<${ActivityTable} c=${c} />`}
+      <//>`;
+    }
+    function Composer({ label, placeholder, onSend, buttonText, hint }) {
+      const [t, setT] = useState('');
+      return html`<div className="composer"><${Stack} gap=${8}>
+        <${TextArea} aria-label=${label} placeholder=${placeholder} rows=${2} value=${t} onChange=${setT} description=${hint} />
+        <div><${Button} variant="primary" size="small" isDisabled=${!t.trim()} onPress=${() => { onSend(t.trim()); setT(''); }}>${buttonText}<//></div>
+      <//></div>`;
+    }
     function CaseBody({ id, mode }) {
       useDB(); const { me } = useApp(); const c = getCase(id);
-      const [tab, setTab] = useState('overview'); const [addOpen, setAddOpen] = useState(false);
+      const [tab, setTab] = useState('comments'); const [addOpen, setAddOpen] = useState(false);
       const [hand, setHand] = useState(null); const [handNote, setHandNote] = useState('');
       const [closeOpen, setCloseOpen] = useState(false); const [reopenOpen, setReopenOpen] = useState(false); const [note, setNote] = useState('');
-      const [editTitle, setEditTitle] = useState(false); const [titleV, setTitleV] = useState(c.title);
+      const [editTitle, setEditTitle] = useState(false); const [titleV, setTitleV] = useState(c ? c.title : '');
+      const [editDesc, setEditDesc] = useState(false); const [descV, setDescV] = useState(c ? c.description : '');
       if (!c) return html`<${Alert} tone="critical" title="Case not found" />`;
       const ts = tasksOf(c.id); const open = ts.filter((t) => t.status !== 'Closed');
       const canClaim = !c.owner && c.status !== 'Closed' && (c.team === me.team || me.supervisor);
-      const closeBtn = c.status === 'Closed'
+      const cu = CUSTOMERS[c.customer];
+      const claim = () => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); };
+      const addFiles = (fs) => { api.addFiles('case', c.id, fs, me.id); toastQueue.success(fs.length + (fs.length === 1 ? ' file added' : ' files added')); };
+      const onStatus = (k) => { if (k === c.status) return; if (k === 'Closed') { if (open.length) { toastQueue.warning('Close the open tasks first'); return; } setNote(''); setCloseOpen(true); return; } if (c.status === 'Closed') { setNote(''); setReopenOpen(true); return; } api.updateCase(c.id, { status: k }, me.id); };
+      const mainAction = c.status === 'Closed'
         ? html`<${Button} iconStart=${html`<${IconActionUndo} />`} onPress=${() => { setNote(''); setReopenOpen(true); }}>Reopen case<//>`
-        : html`<${Button} iconStart=${html`<${IconLock} />`} isDisabled=${open.length ? { reason: 'Close or cancel the ' + open.length + (open.length === 1 ? ' open task' : ' open tasks') + ' first.' } : false} onPress=${() => { setNote(''); setCloseOpen(true); }}>Close case<//>`;
-      const o = ORDERS[c.order]; const cu = CUSTOMERS[c.customer];
-      const details = html`<${Card}><${CardHeader} title="Details" description="Changes save straight away" /><${CardContent}><${Stack} gap=${16}>
-        <${Select} label="Status" value=${c.status} onChange=${(k) => { if (k === 'Closed') { if (open.length) { toastQueue.warning('Close the open tasks first'); return; } setNote(''); setCloseOpen(true); return; } if (c.status === 'Closed') { setNote(''); setReopenOpen(true); return; } api.updateCase(c.id, { status: k }, me.id); }}>
-          ${CASE_STATUSES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
-        <${Select} label="Priority" value=${c.priority} onChange=${(k) => api.updateCase(c.id, { priority: k }, me.id)}>${PRIORITIES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
-        <${Select} label="Assigned team" value=${c.team} description="Moving it to another team clears the owner, so it lands in that team’s queue." onChange=${(k) => { if (k !== c.team) { setHandNote(''); setHand(k); } }}>${TEAMS.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
-        <${Stack} gap=${8}>
-          <${Select} label="Owner" value=${c.owner || 'none'} onChange=${(k) => api.updateCase(c.id, { owner: k === 'none' ? null : k }, me.id)}>
-            <${SelectItem} id="none">${'Unassigned (' + c.team + ' queue)'}<//>${membersOf(c.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name + (a.id === me.id ? ' (me)' : '')}<//>`)}
-          <//>
-          ${canClaim ? html`<div><${Button} size="small" variant="tertiary" iconStart=${html`<${IconUser} />`} onPress=${() => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); }}>Assign to me<//></div>` : null}
-        <//>
-        <${Divider} />
-        <${KV} rows=${[['Case type', c.type + (c.sub ? ' · ' + c.category + ' › ' + c.sub : '')], ['Created by', nameOf(c.createdBy)], ['Created', fmt(c.createdAt)], ['Last updated', ago(c.updatedAt)], c.reopened ? ['Reopened', c.reopened + (c.reopened === 1 ? ' time' : ' times')] : null]} />
-      <//><//><//>`;
-      const custCard = html`<${Card}><${CardHeader} title="Customer and order" /><${CardContent}><${KV} rows=${[['Customer', html`<${Link} href=${'#/customers/' + c.customer}>${cu.name}<//>`], ['Company', cu.company], ['Email', cu.email], ['Phone', cu.phone], ['Order', html`<${Link} href=${'#/orders/' + c.order}>${c.order}<//>`], ['Items', c.items.length ? html`<${Stack} gap=${4}>${c.items.map((i) => html`<${Text} key=${i} as="span" variant="medium">${itemOf(c.order, i).name + ' · Qty ' + itemOf(c.order, i).qty}<//>`)}<//>` : 'Whole order']]} /><//><//>`;
-      const overview = html`<${Stack} gap=${24}>
-        <${Card}><${CardHeader} title="Description" /><${CardContent}><${Text} as="p" variant="body" UNSAFE_className="pre">${c.description}<//><//><//>
-        <${Card}><${CardHeader} title="Attachments" description=${c.files.length + (c.files.length === 1 ? ' file' : ' files')} tools=${html`<${AddFiles} onAdd=${(fs) => { api.addFiles('case', c.id, fs, me.id); toastQueue.success(fs.length + (fs.length === 1 ? ' file added' : ' files added')); }} />`} />
-          <${CardContent}><${FileList} files=${c.files} onRemove=${(fid) => api.removeFile('case', c.id, fid, me.id)} emptyText="No files yet. Add photos or documents from the customer." /><//><//>
-        <${Card}><${CardHeader} title="Lifecycle" description="Who did what, from opening to closing" /><${CardContent}><${Lifecycle} c=${c} /><//><//>
-        ${mode === 'drawer' ? custCard : null}
-      <//>`;
-      const tasksPanel = html`<${Stack} gap=${16}>
-        <${Stack} direction="horizontal" justify="space-between" align="center"><${Text} as="p" variant="medium" tone="subtle">${open.length + ' open · ' + (ts.length - open.length) + ' closed. Each task has its own team and assignee.'}<//>
-          <${Button} size="small" iconStart=${html`<${IconAddCircle} />`} isDisabled=${c.status === 'Closed' ? { reason: 'Reopen the case to add tasks.' } : false} onPress=${() => setAddOpen(true)}>Add task<//><//>
-        <${TaskTable} label="Tasks on this case" rows=${ts} showCase=${false} showAssign empty="No tasks yet" />
-      <//>`;
-      const tabs = html`<${Tabs} aria-label="Case" selectedKey=${tab} onSelectionChange=${setTab}>
-        <${TabList}>
-          <${Tab} id="overview">Overview<//>
-          <${Tab} id="tasks" badge=${html`<${Badge} size="small" tone="base">${String(ts.length)}<//>`}>Tasks<//>
-          <${Tab} id="comments" badge=${html`<${Badge} size="small" tone="base">${String(c.comments.length)}<//>`}>Comments<//>
-          <${Tab} id="activity" badge=${html`<${Badge} size="small" tone="base">${String(c.events.length)}<//>`}>Activity<//>
-        <//>
-        <${TabPanels}>
-          <${TabPanel} id="overview">${overview}<//><${TabPanel} id="tasks">${tasksPanel}<//><${TabPanel} id="comments"><${Comments} c=${c} /><//><${TabPanel} id="activity"><${ActivityTable} c=${c} /><//>
-        <//>
-      <//>`;
-      const actions = html`<${Stack} direction="horizontal" gap=${8} wrap align="center">
-        ${canClaim ? html`<${Button} variant="primary" iconStart=${html`<${IconUser} />`} onPress=${() => { api.updateCase(c.id, { owner: me.id }, me.id); toastQueue.success(c.id + ' is now yours'); }}>Assign to me<//>` : null}
-        <${Button} iconStart=${html`<${IconAddCircle} />`} isDisabled=${c.status === 'Closed' ? { reason: 'Reopen the case to add tasks.' } : false} onPress=${() => setAddOpen(true)}>Add task<//>
-        ${closeBtn}
-        ${mode === 'drawer' ? html`<${Link} href=${'#/case/' + c.id}>Open full page<//>` : null}
-      <//>`;
-      const head = html`<${Stack} gap=${12}>
-        <${Stack} direction="horizontal" gap=${8} align="center" wrap><${StatusBadge} s=${c.status} /><${PrioBadge} p=${c.priority} /><${Text} as="span" variant="medium" tone="subtle">${c.team + ' · Owner: ' + nameOf(c.owner) + ' · Opened ' + ago(c.createdAt) + ' by ' + nameOf(c.createdBy)}<//><//>
+        : canClaim ? html`<${Button} variant="primary" iconStart=${html`<${IconUser} />`} onPress=${claim}>Assign to me<//>`
+        : html`<${Button} iconStart=${html`<${IconLock} />`} isDisabled=${open.length ? { reason: 'Close the ' + open.length + (open.length === 1 ? ' open task' : ' open tasks') + ' first.' } : false} onPress=${() => { setNote(''); setCloseOpen(true); }}>Close case<//>`;
+
+      const header = html`<${Stack} gap=${12}>
+        ${mode === 'page' ? html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/cases">Case management<//><${BreadcrumbItem} href=${'#/case/' + c.id}>${c.id}<//><//>` : null}
         ${editTitle ? html`<${Stack} direction="horizontal" gap=${8} align="end"><div style=${{ flex: 1 }}><${TextField} label="Title" value=${titleV} onChange=${setTitleV} /></div><${Button} variant="primary" onPress=${() => { api.updateCase(c.id, { title: titleV }, me.id); setEditTitle(false); }}>Save<//><${Button} onPress=${() => setEditTitle(false)}>Cancel<//><//>`
-          : mode === 'drawer' ? html`<${Stack} direction="horizontal" gap=${8} align="center"><${Text} as="h2" variant="title-4">${c.title}<//><${Button} variant="tertiary" size="small" onPress=${() => { setTitleV(c.title); setEditTitle(true); }}>Edit title<//><//>` : null}
-        ${actions}
-        ${open.length && c.status !== 'Closed' ? html`<${Text} as="span" variant="small" tone="subtle">${'Waiting on: ' + open.map((t) => t.action + ' (' + (t.assignee ? nameOf(t.assignee) : t.team + ' queue') + ')').join(', ')}<//>` : null}
+          : html`<${Stack} gap=${4}><${Text} as="h2" variant="title-3">${c.title}<//><${Text} as="span" variant="medium" tone="subtle">${c.id + ' · ' + cu.name + ' · ' + c.order}<//><//>`}
+        <${Stack} direction="horizontal" gap=${4} align="center" wrap>
+          <${FileTrigger} allowsMultiple onSelect=${async (l) => { if (l && l.length) addFiles(await toFiles(l)); }}><${Button} variant="tertiary" iconStart=${html`<${IconAttachment} />`}>Attach<//><//>
+          <${Button} variant="tertiary" iconStart=${html`<${IconAddCircle} />`} isDisabled=${c.status === 'Closed' ? { reason: 'Reopen the case to add tasks.' } : false} onPress=${() => setAddOpen(true)}>Add task<//>
+          <${Button} variant="tertiary" iconStart=${html`<${IconChat} />`} onPress=${() => { setTab('comments'); setTimeout(() => document.querySelector('.composer textarea')?.focus(), 50); }}>Comment<//>
+          <${Button} variant="tertiary" iconStart=${html`<${IconPencil} />`} onPress=${() => { setTitleV(c.title); setEditTitle(true); }}>Edit title<//>
+          <${MenuRoot}><${IconButton} variant="tertiary" icon=${html`<${IconMenuMoreVertical} />`} aria-label="More actions" />
+            <${Menu} onAction=${(k) => { if (k === 'page') go('#/case/' + c.id); if (k === 'copy') { navigator.clipboard?.writeText(location.origin + location.pathname + '#/case/' + c.id).catch(() => { }); toastQueue.success('Link copied'); } }}>
+              ${mode === 'drawer' ? html`<${MenuItem} id="page">Open full page<//>` : null}<${MenuItem} id="copy">Copy link to case<//>
+            <//><//>
+        <//>
       <//>`;
+
+      const left = html`<${Stack} gap=${32}>
+        <${Section} title="Description" tools=${!editDesc ? html`<${Button} variant="tertiary" size="small" onPress=${() => { setDescV(c.description); setEditDesc(true); }}>Edit<//>` : null}>
+          ${editDesc ? html`<${Stack} gap=${8}><${TextArea} aria-label="Description" rows=${4} value=${descV} onChange=${setDescV} /><${Stack} direction="horizontal" gap=${8}><${Button} variant="primary" size="small" onPress=${() => { api.updateCase(c.id, { description: descV }, me.id); setEditDesc(false); }}>Save<//><${Button} size="small" onPress=${() => setEditDesc(false)}>Cancel<//><//><//>`
+            : html`<${Text} as="p" variant="body" UNSAFE_className="pre">${c.description}<//>`}
+        <//>
+        <${Section} title="Items">
+          ${c.items.length ? html`<div className="trows">${c.items.map((i) => { const it = itemOf(c.order, i); return html`<div className="irow" key=${i}><div className="thumb"><${IconDeliveryBox} /></div><${Stack} gap=${0}><${Text} as="span" variant="medium-semibold">${it.name}<//><${Text} as="span" variant="small" tone="subtle">${it.sku + ' · Qty ' + it.qty + ' · ' + eur(it.price)}<//><//></div>`; })}</div>`
+            : html`<${Text} as="p" variant="medium" tone="subtle">${'The whole order (' + ORDERS[c.order].items.length + ' items)'}<//>`}
+        <//>
+        <${Section} title=${'Attachments · ' + c.files.length}>
+          <${Thumbs} files=${c.files} onRemove=${(fid) => api.removeFile('case', c.id, fid, me.id)} onAdd=${addFiles} />
+        <//>
+        <${Section} title=${'Tasks · ' + open.length + ' open, ' + (ts.length - open.length) + ' closed'} tools=${html`<${Button} variant="tertiary" size="small" iconStart=${html`<${IconAddCircle} />`} isDisabled=${c.status === 'Closed' ? { reason: 'Reopen the case to add tasks.' } : false} onPress=${() => setAddOpen(true)}>Add task<//>`}>
+          <${TaskRows} tasks=${ts} />
+        <//>
+        <${Tabs} aria-label="Comments and history" selectedKey=${tab} onSelectionChange=${setTab}>
+          <${TabList}>
+            <${Tab} id="comments" badge=${html`<${Badge} size="small" tone="base">${String(c.comments.length)}<//>`}>Comments<//>
+            <${Tab} id="history" badge=${html`<${Badge} size="small" tone="base">${String(c.events.length)}<//>`}>History<//>
+          <//>
+          <${TabPanels}>
+            <${TabPanel} id="comments"><${Stack} gap=${12}>
+              ${c.comments.length ? c.comments.map((m, i) => html`<div key=${i} className=${'bubble' + (m.by === me.id ? ' bubble-mine' : '')}><${Stack} gap=${4}>
+                <${Stack} direction="horizontal" gap=${8} align="center"><${Person} id=${m.by} /><${Text} as="span" variant="small" tone="subtle">${fmt(m.at)}<//><//>
+                <${Text} as="p" variant="medium" UNSAFE_className="pre">${m.text}<//><//></div>`) : html`<${Text} as="p" variant="medium" tone="subtle">No comments yet.<//>`}
+            <//><//>
+            <${TabPanel} id="history"><${History} c=${c} /><//>
+          <//>
+        <//>
+        <${Composer} label="Add a comment" placeholder="Add a comment…" buttonText="Add comment" hint="Everyone working on this case can see comments." onSend=${(t) => { api.comment(c.id, t, me.id); setTab('comments'); toastQueue.success('Comment added'); }} />
+      <//>`;
+
+      const right = html`<${Stack} gap=${16}>
+        <${Stack} direction="horizontal" gap=${8} align="end">
+          <div style=${{ flex: 1 }}><${Select} label="Status" value=${c.status} onChange=${onStatus}>${CASE_STATUSES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//></div>
+          ${mainAction}
+        <//>
+        ${open.length && c.status !== 'Closed' ? html`<${Text} as="span" variant="small" tone="subtle">${'Waiting on: ' + open.map((t) => t.action + ' (' + (t.assignee ? nameOf(t.assignee) : t.team + ' queue') + ')').join(', ')}<//>` : null}
+        <${Card}><${CardHeader} title="Details" /><${CardContent}><${Stack} gap=${24}>
+          <${Stack} gap=${8}>
+            <${Select} label="Owner" value=${c.owner || 'none'} onChange=${(k) => api.updateCase(c.id, { owner: k === 'none' ? null : k }, me.id)}>
+              <${SelectItem} id="none">${'Unassigned (' + c.team + ' queue)'}<//>${membersOf(c.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name + (a.id === me.id ? ' (me)' : '')}<//>`)}
+            <//>
+            ${canClaim ? html`<div><${Button} variant="tertiary" size="small" iconStart=${html`<${IconUser} />`} onPress=${claim}>Assign to me<//></div>` : null}
+          <//>
+          <${Select} label="Assigned team" value=${c.team} description="Moving it clears the owner, so it lands in that team’s queue." onChange=${(k) => { if (k !== c.team) { setHandNote(''); setHand(k); } }}>${TEAMS.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+          <${Select} label="Priority" value=${c.priority} onChange=${(k) => api.updateCase(c.id, { priority: k }, me.id)}>${PRIORITIES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+          <${Divider} />
+          <${Field} label="Case type">${c.type + (c.sub ? ' › ' + c.category + ' › ' + c.sub : '')}<//>
+          <${Field} label="Created by"><${Stack} gap=${2}><${Person} id=${c.createdBy} /><${Text} as="span" variant="small" tone="subtle">${fmt(c.createdAt)}<//><//><//>
+          <${Field} label="Last updated">${ago(c.updatedAt)}<//>
+          ${c.reopened ? html`<${Field} label="Reopened">${c.reopened + (c.reopened === 1 ? ' time' : ' times')}<//>` : null}
+        <//><//><//>
+        <${Card}><${CardHeader} title="Customer and order" /><${CardContent}><${Stack} gap=${16}>
+          <${Field} label="Customer"><${Stack} gap=${2}><${Link} href=${'#/customers/' + c.customer}>${cu.name}<//><${Text} as="span" variant="small" tone="subtle">${cu.company}<//><//><//>
+          <${Field} label="Email">${cu.email}<//>
+          <${Field} label="Phone">${cu.phone}<//>
+          <${Field} label="Order"><${Stack} gap=${2}><${Link} href=${'#/orders/' + c.order}>${c.order}<//><${Text} as="span" variant="small" tone="subtle">${ORDERS[c.order].status + ' · ' + ORDERS[c.order].date}<//><//><//>
+        <//><//><//>
+      <//>`;
+
       const dialogs = html`
         <${AddTaskModal} c=${c} isOpen=${addOpen} onOpenChange=${setAddOpen} />
         <${AlertDialog} tone="info" title=${'Move ' + c.id + ' to ' + hand + '?'} isOpen=${!!hand} onOpenChange=${(v) => !v && setHand(null)}>
@@ -956,16 +1051,13 @@
           <${AlertDialogActions}><${Button} onPress=${() => setCloseOpen(false)}>Cancel<//><${Button} variant="primary" onPress=${() => { api.updateCase(c.id, { status: 'Closed', reason: note.trim() || undefined }, me.id); setCloseOpen(false); toastQueue.success(c.id + ' closed'); }}>Close case<//><//>
         <//>
         <${AlertDialog} tone="info" title=${'Reopen ' + c.id + '?'} isOpen=${reopenOpen} onOpenChange=${setReopenOpen}>
-          <${AlertDialogBody}><${Stack} gap=${16}><${Text} as="p" variant="body">The case goes back to In Progress. The timeline shows that you reopened it and why.<//>
+          <${AlertDialogBody}><${Stack} gap=${16}><${Text} as="p" variant="body">The case goes back to In Progress. History shows that you reopened it and why.<//>
             <${TextArea} label="Why are you reopening it?" isRequired rows=${2} value=${note} onChange=${setNote} /><//><//>
           <${AlertDialogActions}><${Button} onPress=${() => setReopenOpen(false)}>Cancel<//><${Button} variant="primary" isDisabled=${!note.trim()} onPress=${() => { api.updateCase(c.id, { status: 'In Progress', reason: note.trim() }, me.id); setReopenOpen(false); toastQueue.success(c.id + ' reopened'); }}>Reopen case<//><//>
         <//>`;
-      if (mode === 'drawer') return html`<${Stack} gap=${24}>${head}<div className="split">${tabs}<${Stack} gap=${16}>${details}<//></div>${dialogs}<//>`;
-      return html`
-        <${UNSTABLE_PageHeader} title=${c.title} description=${c.id + ' · ' + cu.name + ' · ' + c.order}
-          breadcrumbs=${html`<${Breadcrumbs}><${BreadcrumbItem} href="#/">Dashboard<//><${BreadcrumbItem} href="#/cases">Case management<//><${BreadcrumbItem} href=${'#/case/' + c.id}>${c.id}<//><//>`}
-          actions=${html`<${Button} variant="tertiary" onPress=${() => { setTitleV(c.title); setEditTitle(true); }}>Edit title<//>`} />
-        <${UNSTABLE_PageContent}><${Stack} gap=${24}>${head}<div className="split">${tabs}<${Stack} gap=${16}>${details}${custCard}<//></div><//>${dialogs}<//>`;
+      const body = html`<${Stack} gap=${24}>${header}<div className="cv"><div className="cv-main">${left}</div><div className="cv-side">${right}</div></div>${dialogs}<//>`;
+      if (mode === 'drawer') return body;
+      return html`<${UNSTABLE_PageContent}>${body}<//>`;
     }
 
     /* ====================================================================
@@ -973,58 +1065,76 @@
        ==================================================================== */
     function TaskBody({ id }) {
       useDB(); const { me } = useApp(); const t = getTask(id);
-      const [txt, setTxt] = useState(''); const [hand, setHand] = useState(null); const [closeOpen, setCloseOpen] = useState(false); const [note, setNote] = useState('');
+      const [hand, setHand] = useState(null); const [closeOpen, setCloseOpen] = useState(false); const [note, setNote] = useState('');
       if (!t) return html`<${Alert} tone="critical" title="Task not found" />`;
       const c = getCase(t.caseId); const cu = CUSTOMERS[c.customer];
-      const mine = t.assignee === me.id; const inTeam = t.team === me.team || me.supervisor;
+      const mine = t.assignee === me.id; const inTeam = t.team === me.team || me.supervisor; const can = inTeam || mine;
       const canClaim = !t.assignee && t.status !== 'Closed' && inTeam;
-      return html`<${Stack} gap=${24}>
-        <${Stack} gap=${12}>
-          <${Stack} direction="horizontal" gap=${8} align="center" wrap><${StatusBadge} s=${t.status} task /><${PrioBadge} p=${t.priority} /><${Text} as="span" variant="medium" tone="subtle">${t.team + ' · ' + (t.assignee ? 'Assignee: ' + nameOf(t.assignee) : 'Unassigned') + ' · ' + dueText(t) + ' · Created by ' + nameOf(t.createdBy) + ' ' + ago(t.createdAt)}<//><//>
-          <${Stack} direction="horizontal" gap=${8} wrap align="center">
-            ${canClaim ? html`<${Button} variant="primary" iconStart=${html`<${IconUser} />`} onPress=${() => { api.updateTask(t.id, { assignee: me.id }, me.id); toastQueue.success(t.id + ' is now yours'); }}>Assign to me<//>` : null}
-            ${t.status === 'Closed' ? html`<${Button} iconStart=${html`<${IconActionUndo} />`} onPress=${() => api.updateTask(t.id, { status: 'In Progress' }, me.id)}>Reopen task<//>`
-              : html`<${Button} iconStart=${html`<${IconCheck} />`} isDisabled=${!inTeam && !mine ? { reason: 'Only ' + t.team + ' can close this task.' } : false} onPress=${() => { setNote(''); setCloseOpen(true); }}>Close task<//>`}
-            <${Link} href=${openCase(c.id)}>${'Go to ' + c.id}<//>
-          <//>
-          ${!inTeam && !mine ? html`<${Callout} tone="info" title=${'This task is with ' + t.team}>You can follow it here. Only people in that team can reply or close it.<//>` : null}
+      const claim = () => { api.updateTask(t.id, { assignee: me.id }, me.id); toastQueue.success(t.id + ' is now yours'); };
+      const addFiles = (fs) => { api.addFiles('task', t.id, fs, me.id); toastQueue.success(fs.length + (fs.length === 1 ? ' file added' : ' files added')); };
+      const mainAction = t.status === 'Closed'
+        ? html`<${Button} iconStart=${html`<${IconActionUndo} />`} onPress=${() => api.updateTask(t.id, { status: 'In Progress' }, me.id)}>Reopen task<//>`
+        : canClaim ? html`<${Button} variant="primary" iconStart=${html`<${IconUser} />`} onPress=${claim}>Assign to me<//>`
+        : html`<${Button} variant=${mine ? 'primary' : 'secondary'} iconStart=${html`<${IconCheck} />`} isDisabled=${!can ? { reason: 'Only ' + t.team + ' can close this task.' } : false} onPress=${() => { setNote(''); setCloseOpen(true); }}>Close task<//>`;
+      const header = html`<${Stack} gap=${12}>
+        <${Stack} gap=${4}><${Text} as="h2" variant="title-3">${t.action}<//><${Text} as="span" variant="medium" tone="subtle">${t.id + ' · on ' + c.id + ' · ' + cu.name}<//><//>
+        <${Stack} direction="horizontal" gap=${4} align="center" wrap>
+          ${can ? html`<${FileTrigger} allowsMultiple onSelect=${async (l) => { if (l && l.length) addFiles(await toFiles(l)); }}><${Button} variant="tertiary" iconStart=${html`<${IconAttachment} />`}>Attach<//><//>` : null}
+          ${can && t.status !== 'Closed' ? html`<${Button} variant="tertiary" iconStart=${html`<${IconChat} />`} onPress=${() => document.querySelector('.composer textarea')?.focus()}>Reply<//>` : null}
+          <${Button} variant="tertiary" iconStart=${html`<${IconExternalLink} />`} onPress=${() => go(openCase(c.id))}>${'Open ' + c.id}<//>
         <//>
-        <div className="split">
-          <${Stack} gap=${24}>
-            <${Card}><${CardHeader} title="What’s needed" description=${'From ' + nameOf(t.createdBy)} /><${CardContent}><${Stack} gap=${12}>
-              <${Text} as="p" variant="body" UNSAFE_className="pre">${t.instructions}<//>
-              ${t.amount ? html`<${KV} rows=${[['Amount', '€' + t.amount]]} />` : null}
-            <//><//><//>
-            <${Card}><${CardHeader} title="From the case" description="Shared automatically with this task. Read-only here." tools=${html`<span className="nowrap"><${Link} href=${openCase(c.id)}>${c.id}<//></span>`} />
-              <${CardContent}><${Stack} gap=${16}>
-                <${Text} as="p" variant="body-semibold">${c.title}<//>
-                <${KV} rows=${[['Case type', c.type + (c.sub ? ' · ' + c.sub : '')], ['Customer', cu.name + ' · ' + cu.company], ['Contact', cu.email + ' · ' + cu.phone], ['Order', html`<${Link} href=${'#/orders/' + c.order}>${c.order}<//>`],
-                  ['Items', c.items.length ? c.items.map((i) => itemOf(c.order, i).name + ' (Qty ' + itemOf(c.order, i).qty + ')').join(', ') : 'Whole order'], ['Case owner', nameOf(c.owner)]]} />
-                <${Text} as="p" variant="medium" UNSAFE_className="pre">${c.description}<//>
-                <${FileList} files=${c.files} emptyText="The case has no files." />
-              <//><//>
-            <//>
-            <${Card}><${CardHeader} title="Task files" description="Files added while working on this task" tools=${inTeam || mine ? html`<${AddFiles} onAdd=${(fs) => api.addFiles('task', t.id, fs, me.id)} />` : null} />
-              <${CardContent}><${FileList} files=${t.files} onRemove=${inTeam || mine ? (fid) => api.removeFile('task', t.id, fid, me.id) : null} emptyText="No task files yet." /><//><//>
-            <${Card}><${CardHeader} title="Responses" description=${'Between ' + t.team + ' and the case owner'} /><${CardContent}><${Stack} gap=${16}>
-              ${t.responses.length ? t.responses.map((r, i) => html`<div key=${i} className=${'bubble' + (r.by === me.id ? ' bubble-mine' : '')}><${Stack} gap=${4}>
-                <${Stack} direction="horizontal" gap=${8} align="center"><${Text} as="span" variant="medium-semibold">${nameOf(r.by)}<//><${Text} as="span" variant="small" tone="subtle">${fmt(r.at)}<//><//>
-                <${Text} as="p" variant="medium" UNSAFE_className="pre">${r.text}<//><//></div>`) : html`<${Text} as="p" variant="medium" tone="subtle">No responses yet.<//>`}
-              ${t.status !== 'Closed' ? html`<${TextArea} label="Your response" rows=${3} value=${txt} onChange=${setTxt} description="Tell the case owner what you did or found." />
-                <div><${Button} isDisabled=${!txt.trim()} onPress=${() => { api.respond(t.id, txt.trim(), me.id); setTxt(''); toastQueue.success('Response sent'); }}>Send response<//></div>` : null}
-            <//><//><//>
+        ${!can ? html`<${Callout} tone="info" title=${'This task is with ' + t.team}>You can follow it here. Only people in that team can reply or close it.<//>` : null}
+      <//>`;
+      const left = html`<${Stack} gap=${32}>
+        <${Section} title="What’s needed">
+          <${Stack} gap=${8}><${Text} as="p" variant="body" UNSAFE_className="pre">${t.instructions}<//>${t.amount ? html`<${Field} label="Amount">${'€' + t.amount}<//>` : null}<${Text} as="span" variant="small" tone="subtle">${'From ' + nameOf(t.createdBy) + ' · ' + fmt(t.createdAt)}<//><//>
+        <//>
+        <${Disclosure} title=${'From the case: ' + c.title} variant="base">
+          <${Stack} gap=${16}>
+            <${Text} as="p" variant="medium" UNSAFE_className="pre">${c.description}<//>
+            <div className="g2" style=${{ gap: 'var(--cim-space-16)' }}>
+              <${Field} label="Customer">${cu.name + ' · ' + cu.company}<//><${Field} label="Contact">${cu.email + ' · ' + cu.phone}<//>
+              <${Field} label="Order"><${Link} href=${'#/orders/' + c.order}>${c.order}<//><//><${Field} label="Items">${c.items.length ? c.items.map((i) => itemOf(c.order, i).name + ' (Qty ' + itemOf(c.order, i).qty + ')').join(', ') : 'Whole order'}<//>
+            </div>
+            <${Field} label=${'Case files · ' + c.files.length}><${Thumbs} files=${c.files} emptyText="The case has no files." /><//>
           <//>
-          <${Card}><${CardHeader} title="Details" description="Changes save straight away" /><${CardContent}><${Stack} gap=${16}>
-            <${Select} label="Status" value=${t.status} onChange=${(k) => { if (k === 'Closed') { setNote(''); setCloseOpen(true); return; } api.updateTask(t.id, { status: k }, me.id); }}>${TASK_STATUSES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
-            <${Select} label="Priority" value=${t.priority} onChange=${(k) => api.updateTask(t.id, { priority: k }, me.id)}>${PRIORITIES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
-            <${Select} label="Assigned team" value=${t.team} description="Moving it clears the assignee, so it lands in that team’s queue." onChange=${(k) => k !== t.team && setHand(k)}>${TEAMS.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+        <//>
+        <${Section} title=${'Task files · ' + t.files.length}>
+          <${Thumbs} files=${t.files} onRemove=${can ? (fid) => api.removeFile('task', t.id, fid, me.id) : null} onAdd=${can ? addFiles : null} emptyText="No task files yet." />
+        <//>
+        <${Section} title=${'Responses · ' + t.responses.length}>
+          <${Stack} gap=${12}>${t.responses.length ? t.responses.map((r, i) => html`<div key=${i} className=${'bubble' + (r.by === me.id ? ' bubble-mine' : '')}><${Stack} gap=${4}>
+            <${Stack} direction="horizontal" gap=${8} align="center"><${Person} id=${r.by} /><${Text} as="span" variant="small" tone="subtle">${fmt(r.at)}<//><//>
+            <${Text} as="p" variant="medium" UNSAFE_className="pre">${r.text}<//><//></div>`) : html`<${Text} as="p" variant="medium" tone="subtle">No responses yet.<//>`}<//>
+        <//>
+        ${can && t.status !== 'Closed' ? html`<${Composer} label="Your response" placeholder="Tell the case owner what you did or found…" buttonText="Send response" onSend=${(x) => { api.respond(t.id, x, me.id); toastQueue.success('Response sent'); }} />` : null}
+      <//>`;
+      const right = html`<${Stack} gap=${16}>
+        <${Stack} direction="horizontal" gap=${8} align="end">
+          <div style=${{ flex: 1 }}><${Select} label="Status" value=${t.status} onChange=${(k) => { if (k === t.status) return; if (k === 'Closed') { setNote(''); setCloseOpen(true); return; } api.updateTask(t.id, { status: k }, me.id); }}>${TASK_STATUSES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//></div>
+          ${mainAction}
+        <//>
+        <${Card}><${CardHeader} title="Details" /><${CardContent}><${Stack} gap=${24}>
+          <${Stack} gap=${8}>
             <${Select} label="Assignee" value=${t.assignee || 'none'} onChange=${(k) => api.updateTask(t.id, { assignee: k === 'none' ? null : k }, me.id)}>
               <${SelectItem} id="none">${'Unassigned (' + t.team + ' queue)'}<//>${membersOf(t.team).map((a) => html`<${SelectItem} key=${a.id} id=${a.id}>${a.name + (a.id === me.id ? ' (me)' : '')}<//>`)}
             <//>
-            <${Divider} />
-            <${KV} rows=${[['Task no.', t.id], ['Case', html`<span className="nowrap"><${Link} href=${openCase(c.id)}>${c.id}<//></span>`], ['Created by', nameOf(t.createdBy)], ['Created', fmt(t.createdAt)], ['Due', dueText(t)], t.closedBy ? ['Closed by', nameOf(t.closedBy) + ' · ' + fmt(t.closedAt)] : null]} />
-          <//><//><//>
-        </div>
+            ${canClaim ? html`<div><${Button} variant="tertiary" size="small" iconStart=${html`<${IconUser} />`} onPress=${claim}>Assign to me<//></div>` : null}
+          <//>
+          <${Select} label="Assigned team" value=${t.team} description="Moving it clears the assignee, so it lands in that team’s queue." onChange=${(k) => k !== t.team && setHand(k)}>${TEAMS.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+          <${Select} label="Priority" value=${t.priority} onChange=${(k) => api.updateTask(t.id, { priority: k }, me.id)}>${PRIORITIES.map((s) => html`<${SelectItem} key=${s} id=${s}>${s}<//>`)}<//>
+          <${Divider} />
+          <${Field} label="Due"><${Text} as="span" variant="medium" tone=${dueText(t) === 'Overdue' ? 'critical' : 'base'}>${dueText(t)}<//><//>
+          <${Field} label="Created by"><${Stack} gap=${2}><${Person} id=${t.createdBy} /><${Text} as="span" variant="small" tone="subtle">${fmt(t.createdAt)}<//><//><//>
+          ${t.closedBy ? html`<${Field} label="Closed by"><${Stack} gap=${2}><${Person} id=${t.closedBy} /><${Text} as="span" variant="small" tone="subtle">${fmt(t.closedAt)}<//><//><//>` : null}
+        <//><//><//>
+        <${Card}><${CardHeader} title="Case" tools=${html`<${Link} href=${openCase(c.id)}>Open<//>`} /><${CardContent}><${Stack} gap=${12}>
+          <${Stack} direction="horizontal" gap=${8} align="center"><${Text} as="span" variant="medium-semibold">${c.id}<//><${StatusBadge} s=${c.status} /><//>
+          <${Text} as="span" variant="medium">${c.title}<//>
+          <${Field} label="Case owner"><${Person} id=${c.owner} team=${c.team} /><//>
+        <//><//><//>
+      <//>`;
+      return html`<${Stack} gap=${24}>${header}<div className="cv"><div className="cv-main">${left}</div><div className="cv-side">${right}</div></div>
         <${AlertDialog} tone="info" title=${'Move ' + t.id + ' to ' + hand + '?'} isOpen=${!!hand} onOpenChange=${(v) => !v && setHand(null)}>
           <${AlertDialogBody}>${'The assignee is cleared, so the task lands in the ' + hand + ' queue.'}<//>
           <${AlertDialogActions}><${Button} onPress=${() => setHand(null)}>Cancel<//><${Button} variant="primary" onPress=${() => { api.updateTask(t.id, { team: hand }, me.id); toastQueue.success(t.id + ' moved to ' + hand); setHand(null); }}>Move task<//><//>
@@ -1094,8 +1204,8 @@
               <${UNSTABLE_Page} width="full"><${React.Fragment} key=${r.path}>${screen}<//><//>
             <//>
           <//>
-          ${caseId && getCase(caseId) ? html`<${Drawer} key=${'c' + caseId} title=${caseId} size="large" isOpen onOpenChange=${(v) => !v && go(withQ({ case: null }))}><${DrawerBody}><${CaseBody} id=${caseId} mode="drawer" /><//><//>` : null}
-          ${taskId && getTask(taskId) ? html`<${Drawer} key=${'t' + taskId} title=${taskId + ' · ' + getTask(taskId).action} size="large" isOpen onOpenChange=${(v) => !v && go(withQ({ task: null }))}><${DrawerBody}><${TaskBody} id=${taskId} /><//><//>` : null}
+          ${caseId && getCase(caseId) ? html`<${Drawer} key=${'c' + caseId} UNSAFE_className="wide-drawer" title=${'Case management / ' + caseId} size="large" isOpen onOpenChange=${(v) => !v && go(withQ({ case: null }))}><${DrawerBody}><${CaseBody} id=${caseId} mode="drawer" /><//><//>` : null}
+          ${taskId && getTask(taskId) ? html`<${Drawer} key=${'t' + taskId} UNSAFE_className="wide-drawer" title=${getTask(taskId).caseId + ' / ' + taskId} size="large" isOpen onOpenChange=${(v) => !v && go(withQ({ task: null }))}><${DrawerBody}><${TaskBody} id=${taskId} /><//><//>` : null}
           ${create ? html`<${CreateCase} init=${create} onClose=${(newId) => { setCreate(null); if (newId) go(openCase(newId)); }} />` : null}
           <${ToastRegion} />
         <//>`;
