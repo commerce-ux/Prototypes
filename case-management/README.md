@@ -20,10 +20,10 @@ Case creation currently allows only Complaint › Product quality › Damaged Pr
 
 ## Workflow
 
-- **Intake:** a new case is Open, has an assigned team, and its owner is Unassigned.
-- **Claim:** “Assign to me” makes you the owner and moves it to In Progress.
-- **Handoff:** changing the assigned team clears the owner, so the case lands in the new team’s queue.
-- Tasks work the same way, with their own assigned team and assignee, and inherit the case description, items and files.
+- **Cases** have a reporter (whoever opened it, fixed) and an owner (set to the creator, can be changed). Cases that arrive without an owner, such as web emails, wait in a team’s queue until someone picks them up.
+- **Tasks** have a team (required) and an assignee (optional). Unassigned tasks wait in the team’s queue; “Assign to me” picks them up.
+- The case drawer is one conversation: the opening post, comments, task cards and system events, with a pinned comment box (Attach, Add task).
+- Open cases show on the order page as a badge with a popover, on the progress bar and on tagged line items.
 
 ## Updating
 
