@@ -244,6 +244,12 @@ export function AddressTaxTab({ open }: { open: Open }) {
                       <br />
                       {a.country}
                     </Text>
+                    <Text as="p" variant="medium">
+                      <Text as="span" variant="medium" tone="subtle">
+                        Payer email:{' '}
+                      </Text>
+                      {payer.email}
+                    </Text>
                   </Stack>
                 </div>
                 <Callout tone="info">
@@ -251,6 +257,13 @@ export function AddressTaxTab({ open }: { open: Open }) {
                 </Callout>
               </>
             ) : (
+              <>
+              <Text as="p" variant="medium">
+                <Text as="span" variant="medium" tone="subtle">
+                  Payer email:{' '}
+                </Text>
+                {payer.email}
+              </Text>
               <Callout
                 tone="critical"
                 title="Payer address is missing"
@@ -262,6 +275,7 @@ export function AddressTaxTab({ open }: { open: Open }) {
               >
                 PoBA invoices need a payer address as the billing address. Add one so new invoices can be created correctly.
               </Callout>
+              </>
             )}
             <ChangeHistory area="Address" />
           </Stack>

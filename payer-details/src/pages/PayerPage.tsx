@@ -125,7 +125,7 @@ function SummaryStrip({ open, goTo }: { open: (d: DialogId) => void; goTo: (t: s
       </Metric>
 
       <Metric
-        label="Open balance"
+        label="Unpaid invoices total"
         value={fmtUsd(t.openBalance)}
         footer={
           <Link href="#" onPress={() => goTo('invoices')}>
@@ -162,10 +162,7 @@ function SummaryStrip({ open, goTo }: { open: (d: DialogId) => void; goTo: (t: s
         }
       >
         <Text as="span" variant="small" tone="subtle">
-          {`Paid across ${t.creditedCount} ledger event${t.creditedCount === 1 ? '' : 's'}`}
-        </Text>
-        <Text as="span" variant="small" tone="subtle">
-          {`${fmtUsd(t.refundedTotal)} refunded across ${t.refundedCount} event${t.refundedCount === 1 ? '' : 's'}`}
+          {`Refunded: ${fmtUsd(t.refundedTotal)}`}
         </Text>
       </Metric>
     </div>
@@ -350,7 +347,7 @@ export function PayerPage({ tab }: { tab: string }) {
               </Button>
             }
           >
-            {`The open balance is ${fmtUsd(-t.available)} over the limit. ${fmtUsd(t.discretionaryUsed)} of discretionary credit is in use. New PoBA orders need credit approval.`}
+            {`Unpaid invoices total is ${fmtUsd(-t.available)} over the limit. ${fmtUsd(t.discretionaryUsed)} of discretionary credit is in use. New PoBA orders need credit approval.`}
           </Callout>
         )}
 

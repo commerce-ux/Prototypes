@@ -2,7 +2,6 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   Badge,
   Button,
-  Callout,
   DatePicker,
   Divider,
   Drawer,
@@ -11,8 +10,6 @@ import {
   IconButton,
   Link,
   NumberField,
-  Radio,
-  RadioGroup,
   SearchField,
   Select,
   SelectItem,
@@ -32,15 +29,12 @@ import {
   TextField,
   Tooltip,
   toastQueue,
-  UNSTABLE_VisuallyHidden,
 } from "@cimpress-ui/react";
 import type { CalendarDate } from '@cimpress-ui/react/date';
-import { IconCopy, IconDownload, IconEmail, IconExternalLink, IconView } from '@cimpress-ui/react/icons';
+import { IconCopy, IconDownload, IconEmail, IconExternalLink } from '@cimpress-ui/react/icons';
 import { useStore } from '../store';
 import {
-  addDays,
   CURRENT_AGENT,
-  daysBetween,
   daysDueLabel,
   fmtDate,
   fmtDateTime,
@@ -50,10 +44,8 @@ import {
   FX_TO_USD,
   isPending,
   latestLink,
-  linkState,
   STORES,
   storeLabel,
-  TODAY,
   type Currency,
   type Invoice,
   type InvoiceStatus,
@@ -67,42 +59,6 @@ type SortKey = 'issuedOn' | 'dueOn' | 'amount';
 
 function downloadPdf(id: string) {
   toastQueue.info(`Downloading ${id}.pdf`, { timeout: 3000 });
-}
-
-function PaymentLinkCell({ inv, onShare }: { inv: Invoice; onShare: () => void }) {
-  if (!isPending(inv)) {
-    return (
-      <Text as="span" variant="medium" tone="subtle">
-        NA
-      </Text>
-    );
-  }
-  const state = linkState(inv);
-  const l = latestLink(inv);
-  if (state === 'active' && l) {
-    return (
-      <Stack gap={2}>
-        <Text as="span" variant="medium">
-          <span className="nowrap">{`Shared ${fmtDate(l.sharedOn)}`}</span>
-        </Text>
-        <Text as="span" variant="small" tone="subtle">
-          {`Expires ${fmtDate(l.expiresOn)}`}
-        </Text>
-      </Stack>
-    );
-  }
-  return (
-    <Stack gap={2}>
-      <Link href="#" onPress={onShare}>
-        {state === 'expired' ? 'Share again' : 'Share'}
-      </Link>
-      {state === 'expired' && l && (
-        <Text as="span" variant="small" tone="critical">
-          <span className="nowrap">{`Expired ${fmtDate(l.expiresOn)}`}</span>
-        </Text>
-      )}
-    </Stack>
-  );
 }
 
 export function InvoicesTab() {
@@ -185,14 +141,6 @@ export function InvoicesTab() {
         <div className="grow">
           <SearchField aria-label="Search invoices" placeholder="Search by order, invoice or agent" value={query} onChange={setQuery} />
         </div>
-        <Button
-          variant="secondary"
-          iconStart={<IconEmail />}
-          isDisabled={pendingAll.length === 0 ? { reason: 'There are no pending invoices.' } : false}
-          onPress={() => setLinkDrawer(pendingAll.map((i) => i.id))}
-        >
-          Send payment link for pending invoices
-        </Button>
       </div>
 
       <div className="filters">
@@ -294,10 +242,6 @@ export function InvoicesTab() {
               </TableHeaderCell>
               <TableHeaderCell columnKey="status">Status</TableHeaderCell>
               <TableHeaderCell columnKey="agent">Assigned agent</TableHeaderCell>
-              <TableHeaderCell columnKey="link">Payment link</TableHeaderCell>
-              <TableHeaderCell columnKey="actions" columnWidth={56}>
-                <UNSTABLE_VisuallyHidden>Actions</UNSTABLE_VisuallyHidden>
-              </TableHeaderCell>
             </TableHeaderRow>
           </TableHeader>
           <TableBody>
@@ -383,20 +327,6 @@ export function InvoicesTab() {
                         </Stack>
                       )}
                     </TableBodyCell>
-                    <TableBodyCell columnKey="link">
-                      <PaymentLinkCell inv={inv} onShare={() => setLinkDrawer([inv.id])} />
-                    </TableBodyCell>
-                    <TableBodyCell columnKey="actions">
-                      <Tooltip label="View details">
-                        <IconButton
-                          variant="tertiary"
-                          size="small"
-                          icon={<IconView />}
-                          aria-label={`View ${inv.id} details`}
-                          onPress={() => setDetail(inv.id)}
-                        />
-                      </Tooltip>
-                    </TableBodyCell>
                   </TableBodyRow>
                 );
               })
@@ -448,16 +378,13 @@ export function InvoicesTab() {
 function PaymentLinkDrawer({ invoiceIds, onClose, onSent }: { invoiceIds: string[]; onClose: () => void; onSent: () => void }) {
   const { payer, sendPaymentLink } = useStore();
   const candidates = payer.invoices.filter((i) => invoiceIds.includes(i.id));
-  const currencies = [...new Set(candidates.map((i) => i.currency))];
-  const [currency, setCurrency] = useState<string>(currencies[0]);
-  const [to, setTo] = useState(payer.email);
+  const currency = candidates[0]?.currency ?? 'USD';
+  const to = payer.email;
   const [cc, setCc] = useState(CURRENT_AGENT.email);
   const [isLoading, setIsLoading] = useState(false);
 
-  const attached = candidates.filter((i) => i.currency === currency);
+  const attached = candidates;
   const total = attached.reduce((s, i) => s + i.amount, 0);
-  const withActive = attached.filter((i) => linkState(i) === 'active');
-  const emailValid = /.+@.+\..+/.test(to);
 
   const send = () => {
     setIsLoading(true);
@@ -476,22 +403,6 @@ function PaymentLinkDrawer({ invoiceIds, onClose, onSent }: { invoiceIds: string
     <Drawer title="Send payment link" isOpen onOpenChange={(o) => !o && onClose()} size="medium">
       <DrawerBody>
         <Stack gap={16}>
-          {currencies.length > 1 && (
-            <RadioGroup
-              label="Currency"
-              description="One payment link can only include invoices in the same currency."
-              value={currency}
-              onChange={setCurrency}
-              direction="horizontal"
-            >
-              {currencies.map((c) => (
-                <Radio key={c} value={c}>
-                  {`${c} (${candidates.filter((i) => i.currency === c).length})`}
-                </Radio>
-              ))}
-            </RadioGroup>
-          )}
-
           <Text as="h3" variant="medium-semibold">
             {`Pending invoices attached (${attached.length})`}
           </Text>
@@ -521,7 +432,7 @@ function PaymentLinkDrawer({ invoiceIds, onClose, onSent }: { invoiceIds: string
                 Total payment
               </Text>
               <Text as="span" variant="title-6">
-                {fmtMoney(total, currency as Currency)}
+                {fmtMoney(total, currency)}
               </Text>
             </Stack>
           </div>
@@ -529,26 +440,11 @@ function PaymentLinkDrawer({ invoiceIds, onClose, onSent }: { invoiceIds: string
             Fixed amount. The customer can't change this amount on the payment page.
           </Text>
 
-          {withActive.length > 0 && (
-            <Callout tone="warning" title="Some invoices already have an active link">
-              {`${withActive.map((i) => i.id).join(', ')} ${withActive.length > 1 ? 'have' : 'has'} a link that hasn't expired. Sending a new link replaces it.`}
-            </Callout>
-          )}
-
           <Divider />
-          <TextField
-            label="Send to"
-            type="email"
-            isRequired
-            value={to}
-            onChange={setTo}
-            description="Payer contact email"
-            error={emailValid ? undefined : 'Enter a valid email address.'}
-            isInvalid={!emailValid}
-          />
+          <TextField label="Send to" type="email" value={to} isReadOnly description="Payer email. It can't be changed here." />
           <TextField label="CC" type="email" value={cc} onChange={setCc} />
           <Text as="p" variant="small" tone="subtle">
-            {`The link expires on ${fmtDate(addDays(TODAY, 14))} (14 days). The email is saved in the payer's communications.`}
+            The email is saved in the payer's communications.
           </Text>
         </Stack>
       </DrawerBody>
@@ -556,7 +452,7 @@ function PaymentLinkDrawer({ invoiceIds, onClose, onSent }: { invoiceIds: string
         <Button variant="secondary" onPress={onClose}>
           Cancel
         </Button>
-        <Button variant="primary" isDisabled={!attached.length || !emailValid} isLoading={isLoading} loadingLabel="Sending" onPress={send}>
+        <Button variant="primary" isDisabled={!attached.length} isLoading={isLoading} loadingLabel="Sending" onPress={send}>
           Create link and send email
         </Button>
       </DrawerActions>
@@ -583,7 +479,6 @@ function InvoiceDrawer({ invoiceId, onClose, onSendLink }: { invoiceId: string; 
   const events = payer.ledger.filter((e) => e.invoice === inv.id).sort((a, b) => b.date.localeCompare(a.date));
   const comms = payer.communications.filter((c) => c.invoices.includes(inv.id)).sort((a, b) => b.date.localeCompare(a.date));
   const links = [...inv.paymentLinks].reverse();
-  const state = linkState(inv);
 
   return (
     <Drawer title={inv.id} isOpen onOpenChange={(o) => !o && onClose()} size="large">
@@ -630,7 +525,6 @@ function InvoiceDrawer({ invoiceId, onClose, onSendLink }: { invoiceId: string; 
             ) : (
               <div className="timeline">
                 {links.map((l, idx) => {
-                  const expired = daysBetween(TODAY, l.expiresOn) < 0;
                   const paidHere = !pending && idx === 0 && inv.status === 'Paid';
                   return (
                     <div key={l.url} className="timeline-item">
@@ -639,27 +533,14 @@ function InvoiceDrawer({ invoiceId, onClose, onSendLink }: { invoiceId: string; 
                           <Text as="span" variant="medium-semibold">
                             {`Shared on ${fmtDate(l.sharedOn)}`}
                           </Text>
-                          {paidHere ? (
+                          {paidHere && (
                             <Badge tone="success" size="small">
                               Paid
                             </Badge>
-                          ) : expired ? (
-                            <Badge tone="critical" size="small">
-                              Expired
-                            </Badge>
-                          ) : idx === 0 ? (
-                            <Badge tone="info" size="small">
-                              Active
-                            </Badge>
-                          ) : (
-                            <Badge size="small">Replaced</Badge>
                           )}
                         </Stack>
                         <Text as="span" variant="small" tone="subtle">
                           {`By ${l.sharedBy} to ${l.sentTo}${l.cc ? `, cc ${l.cc}` : ''}`}
-                        </Text>
-                        <Text as="span" variant="small" tone={expired && !paidHere ? 'critical' : 'subtle'}>
-                          {`${expired ? 'Expired' : 'Expires'} on ${fmtDate(l.expiresOn)}`}
                         </Text>
                       </Stack>
                     </div>
@@ -670,9 +551,9 @@ function InvoiceDrawer({ invoiceId, onClose, onSendLink }: { invoiceId: string; 
             {pending && (
               <Stack gap={8} direction="horizontal">
                 <Button variant="secondary" size="small" iconStart={<IconEmail />} onPress={() => onSendLink(inv.id)}>
-                  {state === 'none' ? 'Send payment link' : 'Send new link'}
+                  {links.length === 0 ? 'Send payment link' : 'Send new link'}
                 </Button>
-                {state === 'active' && (
+                {links.length > 0 && (
                   <Button
                     variant="tertiary"
                     size="small"

@@ -75,7 +75,7 @@ export function CreditLimitDialog({ isOpen, onClose }: DialogProps) {
         <Stack gap={16}>
           <Stack gap={24} direction="horizontal">
             <Stat label="Current limit">{fmtUsd(payer.creditLimit)}</Stat>
-            <Stat label="Open balance">{fmtUsd(t.openBalance)}</Stat>
+            <Stat label="Unpaid invoices total">{fmtUsd(t.openBalance)}</Stat>
             <Stat label="Available after change">
               <Text as="span" variant="medium-semibold" tone={newAvailable < 0 ? 'critical' : 'success'}>
                 {fmtUsd(newAvailable)}
@@ -93,7 +93,7 @@ export function CreditLimitDialog({ isOpen, onClose }: DialogProps) {
             description="The limit applies across all stores. Invoices in other currencies count at their USD value."
           />
           {limit !== null && limit < t.openBalance && (
-            <Callout tone="warning" title="New limit is lower than the open balance">
+            <Callout tone="warning" title="New limit is lower than the unpaid invoices total">
               New PoBA orders from this payer will need credit approval until the balance is below the limit.
             </Callout>
           )}
