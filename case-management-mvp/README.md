@@ -25,6 +25,10 @@ Live link: https://commerce-ux.github.io/Prototypes/case-management-mvp/
 
 Not in this version: notifications and reminders, file upload, task priority, per-type detail screens.
 
+## Usage log
+
+For research, the prototype keeps an anonymous log of screens visited and actions taken. It never logs typed text, only its length. Each browser gets a random tester ID, and events go to the research team's Google Sheet. Facilitators can see a summary at `#/facilitator` (passcode needed). Events from `localhost` are tagged `mvp-local`, so they stay apart from real sessions.
+
 ## Updating
 
 Edit `index.html` and push to `main`. The Pages workflow publishes it. Demo data is saved in the browser; use "Start again with fresh data" on the sign-in page to reset it.
