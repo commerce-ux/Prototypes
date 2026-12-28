@@ -2,20 +2,18 @@ import { useMemo, useState, type ReactNode } from "react";
 import {
   Badge,
   Button,
-  DatePicker,
+  Checkbox,
   Divider,
   Drawer,
   DrawerActions,
   DrawerBody,
   IconButton,
   Link,
-  NumberField,
   SearchField,
   Select,
   SelectItem,
   Stack,
   Table,
-  TableAllRowsSelector,
   TableBody,
   TableBodyCell,
   TableBodyRow,
@@ -29,11 +27,12 @@ import {
   TextField,
   Tooltip,
   toastQueue,
+  UNSTABLE_VisuallyHidden,
 } from "@cimpress-ui/react";
-import type { CalendarDate } from '@cimpress-ui/react/date';
 import { IconCopy, IconDownload, IconEmail, IconExternalLink } from '@cimpress-ui/react/icons';
 import { useStore } from '../store';
 import {
+  addDays,
   CURRENT_AGENT,
   daysDueLabel,
   fmtDate,
@@ -46,6 +45,7 @@ import {
   latestLink,
   STORES,
   storeLabel,
+  TODAY,
   type Currency,
   type Invoice,
   type InvoiceStatus,
@@ -54,6 +54,20 @@ import { InvoiceStatusBadge, KV, LedgerTypeBadge } from '../ui';
 
 const STATUSES: InvoiceStatus[] = ['Open', 'Overdue', 'Paid', 'Refunded'];
 const CURRENCIES: Currency[] = ['USD', 'EUR', 'GBP'];
+const ISSUED_OPTIONS: [string, string][] = [
+  ['any', 'Any time'],
+  ['0', 'Today'],
+  ['2', 'Last 2 days'],
+  ['7', 'Last 7 days'],
+  ['30', 'Last 30 days'],
+  ['90', 'Last 90 days'],
+];
+const DUE_OPTIONS: [string, string][] = [
+  ['any', 'Any time'],
+  ['7', 'Last week'],
+  ['30', 'Last month'],
+  ['90', 'Last 3 months'],
+];
 
 type SortKey = 'issuedOn' | 'dueOn' | 'amount';
 
@@ -67,10 +81,8 @@ export function InvoicesTab() {
   const [status, setStatus] = useState<string>('all');
   const [currency, setCurrency] = useState<string>('all');
   const [store, setStore] = useState<string>('all');
-  const [from, setFrom] = useState<CalendarDate | null>(null);
-  const [to, setTo] = useState<CalendarDate | null>(null);
-  const [min, setMin] = useState<number | null>(null);
-  const [max, setMax] = useState<number | null>(null);
+  const [issued, setIssued] = useState<string>('any');
+  const [due, setDue] = useState<string>('any');
   const [sort, setSort] = useState<{ key: SortKey; dir: 'ascending' | 'descending' }>({ key: 'issuedOn', dir: 'descending' });
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [linkDrawer, setLinkDrawer] = useState<string[] | null>(null);
@@ -81,12 +93,10 @@ export function InvoicesTab() {
     setStatus('all');
     setCurrency('all');
     setStore('all');
-    setFrom(null);
-    setTo(null);
-    setMin(null);
-    setMax(null);
+    setIssued('any');
+    setDue('any');
   };
-  const hasFilters = query || status !== 'all' || currency !== 'all' || store !== 'all' || from || to || min !== null || max !== null;
+  const hasFilters = query || status !== 'all' || currency !== 'all' || store !== 'all' || issued !== 'any' || due !== 'any';
 
   const rows = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -95,10 +105,8 @@ export function InvoicesTab() {
       if (status !== 'all' && i.status !== status) return false;
       if (currency !== 'all' && i.currency !== currency) return false;
       if (store !== 'all' && i.store !== store) return false;
-      if (from && i.issuedOn < from.toString()) return false;
-      if (to && i.issuedOn > to.toString()) return false;
-      if (min !== null && i.amount < min) return false;
-      if (max !== null && i.amount > max) return false;
+      if (issued !== 'any' && (i.issuedOn > TODAY || i.issuedOn < addDays(TODAY, -Number(issued)))) return false;
+      if (due !== 'any' && (i.dueOn > TODAY || i.dueOn < addDays(TODAY, -Number(due)))) return false;
       return true;
     });
     const val = (i: Invoice) => (sort.key === 'amount' ? i.amount * FX_TO_USD[i.currency] : i[sort.key]);
@@ -106,7 +114,7 @@ export function InvoicesTab() {
       const r = val(a) < val(b) ? -1 : val(a) > val(b) ? 1 : 0;
       return sort.dir === 'ascending' ? r : -r;
     });
-  }, [payer.invoices, query, status, currency, store, from, to, min, max, sort]);
+  }, [payer.invoices, query, status, currency, store, issued, due, sort]);
 
   const selectable = rows.filter(isPending);
   const selectedInvoices = payer.invoices.filter((i) => selected.has(i.id));
@@ -121,6 +129,14 @@ export function InvoicesTab() {
       const n = new Set(s);
       if (value ?? !n.has(id)) n.add(id);
       else n.delete(id);
+      return n;
+    });
+
+  const toggleAll = (v?: boolean) =>
+    setSelected((s) => {
+      const n = new Set(s);
+      const on = v ?? !allSelected;
+      selectable.forEach((i) => (on ? n.add(i.id) : n.delete(i.id)));
       return n;
     });
 
@@ -180,10 +196,20 @@ export function InvoicesTab() {
             )),
           ]}
         </Select>
-        <DatePicker label="Issued from" value={from} onChange={setFrom} maxValue={to} />
-        <DatePicker label="Issued to" value={to} onChange={setTo} minValue={from} />
-        <NumberField label="Min amount" value={min} onChange={setMin} minValue={0} />
-        <NumberField label="Max amount" value={max} onChange={setMax} minValue={0} />
+        <Select label="Issued" value={issued} onChange={(k) => setIssued(k as string)}>
+          {ISSUED_OPTIONS.map(([id, label]) => (
+            <SelectItem key={id} id={id}>
+              {label}
+            </SelectItem>
+          ))}
+        </Select>
+        <Select label="Due" value={due} onChange={(k) => setDue(k as string)}>
+          {DUE_OPTIONS.map(([id, label]) => (
+            <SelectItem key={id} id={id}>
+              {label}
+            </SelectItem>
+          ))}
+        </Select>
       </div>
 
       <Stack gap={8} direction="horizontal" justify="space-between" align="center">
@@ -195,25 +221,32 @@ export function InvoicesTab() {
         </Button>
       </Stack>
 
+      <div className="bulk-strip">
+        <Checkbox
+          isSelected={allSelected}
+          isIndeterminate={someSelected && !allSelected}
+          isDisabled={selectable.length === 0}
+          onChange={toggleAll}
+        >
+          {`${selected.size} out of ${pendingAll.length} pending invoices selected`}
+        </Checkbox>
+        <Button variant="tertiary" isDisabled={selected.size === 0} onPress={sendSelected}>
+          Send payment link
+        </Button>
+      </div>
+
       <TableContainer>
         <Table
           aria-label="PoBA invoices"
           rowSelectionMode="multiple"
           areAllRowsSelected={allSelected}
           areSomeRowsSelected={someSelected && !allSelected}
-          onAllRowsSelectionToggle={(v) =>
-            setSelected((s) => {
-              const n = new Set(s);
-              const on = v ?? !allSelected;
-              selectable.forEach((i) => (on ? n.add(i.id) : n.delete(i.id)));
-              return n;
-            })
-          }
+          onAllRowsSelectionToggle={toggleAll}
         >
           <TableHeader>
             <TableHeaderRow>
               <TableHeaderCell columnKey="select" columnWidth={48}>
-                <TableAllRowsSelector aria-label="Select all pending invoices" />
+                <UNSTABLE_VisuallyHidden>Select</UNSTABLE_VisuallyHidden>
               </TableHeaderCell>
               <TableHeaderCell columnKey="invoice">Invoice</TableHeaderCell>
               <TableHeaderCell columnKey="order">Order</TableHeaderCell>
@@ -334,22 +367,6 @@ export function InvoicesTab() {
           </TableBody>
         </Table>
       </TableContainer>
-
-      {selected.size > 0 && (
-        <div className="selection-bar">
-          <Stack gap={16} direction="horizontal" align="center">
-            <Text as="span" variant="medium-semibold">
-              {`${selected.size} of ${pendingAll.length} pending invoices selected`}
-            </Text>
-            <Button variant="tertiary" size="small" onPress={() => setSelected(new Set())}>
-              Clear selection
-            </Button>
-          </Stack>
-          <Button variant="primary" iconStart={<IconEmail />} onPress={sendSelected}>
-            Send payment link
-          </Button>
-        </div>
-      )}
 
       {linkDrawer && (
         <PaymentLinkDrawer

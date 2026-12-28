@@ -13,7 +13,6 @@ import {
   Menu,
   MenuItem,
   MenuRoot,
-  ProgressBar,
   Stack,
   Tab,
   TabList,
@@ -26,7 +25,6 @@ import {
 import {
   IconCheckCircleFill,
   IconClockHistory,
-  IconFileText,
   IconMenuMoreVertical,
   IconPencil,
   IconShop,
@@ -80,59 +78,19 @@ function Metric({
   );
 }
 
-function SummaryStrip({ open, goTo }: { open: (d: DialogId) => void; goTo: (t: string) => void }) {
+function SummaryStrip() {
   const { payer } = useStore();
   const t = payerTotals(payer);
-  const usedPct = Math.min(100, Math.round((t.openBalance / payer.creditLimit) * 100));
-  const lastLimitChange = payer.changeLog.find((c) => c.area === 'Credit limit');
 
   return (
     <div className="summary-strip">
-      <Metric
-        label="Credit limit"
-        value={fmtUsd(payer.creditLimit)}
-        footer={
-          <Stack gap={4}>
-            {lastLimitChange && (
-              <Text as="span" variant="small" tone="subtle">
-                {`Changed ${fmtDate(lastLimitChange.date)} by ${lastLimitChange.by}`}
-              </Text>
-            )}
-            <div>
-              <Button variant="tertiary" size="small" iconStart={<IconPencil />} onPress={() => open('credit-limit')}>
-                Edit limit
-              </Button>
-            </div>
-          </Stack>
-        }
-      >
+      <Metric label="Credit limit" value={fmtUsd(t.available)} tone={t.available < 0 ? 'critical' : 'base'}>
         <Text as="span" variant="small" tone="subtle">
-          Shared across all stores
+          {`available of ${fmtUsd(payer.creditLimit)}`}
         </Text>
       </Metric>
 
-      <Metric label="Available credit" value={fmtUsd(t.available)} tone={t.available < 0 ? 'critical' : 'success'}>
-        <ProgressBar
-          aria-label="Credit used"
-          value={usedPct}
-          tone={usedPct >= 100 ? 'critical' : usedPct >= 80 ? 'warning' : 'success'}
-          showValue={false}
-          marginTop={4}
-        />
-        <Text as="span" variant="small" tone="subtle">
-          {t.available < 0 ? `${fmtUsd(-t.available)} over the limit` : `${usedPct}% of the limit used`}
-        </Text>
-      </Metric>
-
-      <Metric
-        label="Unpaid invoices total"
-        value={fmtUsd(t.openBalance)}
-        footer={
-          <Link href="#" onPress={() => goTo('invoices')}>
-            View invoices
-          </Link>
-        }
-      >
+      <Metric label="Unpaid invoices total" value={fmtUsd(t.openBalance)}>
         <Text as="span" variant="small" tone="subtle">
           {`${t.pending.length} pending invoices`}
         </Text>
@@ -151,16 +109,7 @@ function SummaryStrip({ open, goTo }: { open: (d: DialogId) => void; goTo: (t: s
         </Text>
       </Metric>
 
-      <Metric
-        label="Paid and refunded"
-        value={fmtUsd(t.creditedTotal)}
-        tone="base"
-        footer={
-          <Link href="#" onPress={() => goTo('ledger')}>
-            View balance ledger
-          </Link>
-        }
-      >
+      <Metric label="Paid and refunded" value={fmtUsd(t.creditedTotal)}>
         <Text as="span" variant="small" tone="subtle">
           {`Refunded: ${fmtUsd(t.refundedTotal)}`}
         </Text>
@@ -185,6 +134,18 @@ function PayerSidebar({ open, goTo }: { open: (d: DialogId) => void; goTo: (t: s
             </Stack>
           }
           description={<Copy>{payer.email}</Copy>}
+          tools={
+            <MenuRoot>
+              <IconButton variant="tertiary" size="small" icon={<IconMenuMoreVertical />} aria-label="Payer actions" />
+              <Menu aria-label="Payer actions" align="end">
+                <MenuItem onAction={() => open('statement')}>Get account statement</MenuItem>
+                <MenuItem onAction={() => open('credit-limit')}>Edit credit limit</MenuItem>
+                <MenuItem onAction={() => open('profile-class')}>Change profile class</MenuItem>
+                <MenuItem onAction={() => open('address')}>{payer.address ? 'Edit payer address' : 'Add payer address'}</MenuItem>
+                <MenuItem onAction={() => open('tax-new')}>Add tax exemption</MenuItem>
+              </Menu>
+            </MenuRoot>
+          }
         />
         <CardContent>
           <div className="kv">
@@ -295,108 +256,80 @@ export function PayerPage({ tab }: { tab: string }) {
         <BreadcrumbItem href="#/payer">{payer.name}</BreadcrumbItem>
       </Breadcrumbs>
 
-      <Stack gap={16} marginTop={16}>
-        <Stack gap={16} direction="horizontal" justify="space-between" align="center">
-          <Stack gap={4}>
-            <Stack gap={8} direction="horizontal" align="center">
-              <Text as="h1" variant="title-3">
-                {payer.name}
-              </Text>
-              <ProfileClassBadge cls={payer.profileClass} size="medium" />
-            </Stack>
-            <Text as="p" variant="medium" tone="subtle">
-              {`Pay on billing account (PoBA) payer · ${payer.id}`}
-            </Text>
-          </Stack>
-          <Stack gap={8} direction="horizontal" align="center">
-            <Button variant="secondary" iconStart={<IconFileText />} onPress={() => setDialog('statement')}>
-              Get account statement
-            </Button>
-            <MenuRoot>
-              <IconButton variant="secondary" icon={<IconMenuMoreVertical />} aria-label="More payer actions" />
-              <Menu aria-label="More payer actions" align="end">
-                <MenuItem onAction={() => setDialog('credit-limit')}>Edit credit limit</MenuItem>
-                <MenuItem onAction={() => setDialog('profile-class')}>Change profile class</MenuItem>
-                <MenuItem onAction={() => setDialog('address')}>{payer.address ? 'Edit payer address' : 'Add payer address'}</MenuItem>
-                <MenuItem onAction={() => setDialog('tax-new')}>Add tax exemption</MenuItem>
-              </Menu>
-            </MenuRoot>
-          </Stack>
-        </Stack>
-
-        {!payer.address && (
-          <Callout
-            tone="critical"
-            title="Payer address is missing"
-            actions={
-              <Button size="small" onPress={() => setDialog('address')}>
-                Add address
-              </Button>
-            }
-          >
-            PoBA invoices use the payer address as the billing address. Add it before the next PoBA order is invoiced.
-          </Callout>
-        )}
-        {t.available < 0 && (
-          <Callout
-            tone="warning"
-            title="Credit limit exceeded"
-            actions={
-              <Button size="small" variant="secondary" onPress={() => setDialog('credit-limit')}>
-                Edit credit limit
-              </Button>
-            }
-          >
-            {`Unpaid invoices total is ${fmtUsd(-t.available)} over the limit. ${fmtUsd(t.discretionaryUsed)} of discretionary credit is in use. New PoBA orders need credit approval.`}
-          </Callout>
-        )}
-
-        <SummaryStrip open={setDialog} goTo={goTo} />
-      </Stack>
-
       <div className="layout narrow">
         <PayerSidebar open={setDialog} goTo={goTo} />
 
-        <Tabs aria-label="Payer sections" selectedKey={selectedTab} onSelectionChange={(k) => goTo(String(k))}>
-          <TabList>
-            <Tab id="invoices" badge={<Badge size="small">{t.pending.length}</Badge>}>
-              Invoices
-            </Tab>
-            <Tab id="ledger" badge={<Badge size="small">{payer.ledger.length}</Badge>}>
-              Balance ledger
-            </Tab>
-            <Tab id="address">Address and tax exemptions</Tab>
-            <Tab id="communications">Communications</Tab>
-            <Tab id="activity">Activity log</Tab>
-          </TabList>
-          <TabPanels>
-            <TabPanel id="invoices">
-              <div className="tab-content">
-                <InvoicesTab />
-              </div>
-            </TabPanel>
-            <TabPanel id="ledger">
-              <div className="tab-content">
-                <LedgerTab />
-              </div>
-            </TabPanel>
-            <TabPanel id="address">
-              <div className="tab-content">
-                <AddressTaxTab open={setDialog} />
-              </div>
-            </TabPanel>
-            <TabPanel id="communications">
-              <div className="tab-content">
-                <CommunicationsTab />
-              </div>
-            </TabPanel>
-            <TabPanel id="activity">
-              <div className="tab-content">
-                <ActivityTab />
-              </div>
-            </TabPanel>
-          </TabPanels>
-        </Tabs>
+        <Stack gap={16}>
+          {!payer.address && (
+            <Callout
+              tone="critical"
+              title="Payer address is missing"
+              actions={
+                <Button size="small" onPress={() => setDialog('address')}>
+                  Add address
+                </Button>
+              }
+            >
+              PoBA invoices use the payer address as the billing address. Add it before the next PoBA order is invoiced.
+            </Callout>
+          )}
+          {t.available < 0 && (
+            <Callout
+              tone="warning"
+              title="Credit limit exceeded"
+              actions={
+                <Button size="small" variant="secondary" onPress={() => setDialog('credit-limit')}>
+                  Edit credit limit
+                </Button>
+              }
+            >
+              {`Unpaid invoices total is ${fmtUsd(-t.available)} over the limit. ${fmtUsd(t.discretionaryUsed)} of discretionary credit is in use. New PoBA orders need credit approval.`}
+            </Callout>
+          )}
+
+          <SummaryStrip />
+
+          <Tabs aria-label="Payer sections" selectedKey={selectedTab} onSelectionChange={(k) => goTo(String(k))}>
+            <TabList>
+              <Tab id="invoices" badge={<Badge size="small">{t.pending.length}</Badge>}>
+                Invoices
+              </Tab>
+              <Tab id="ledger" badge={<Badge size="small">{payer.ledger.length}</Badge>}>
+                Balance ledger
+              </Tab>
+              <Tab id="address">Address and tax exemptions</Tab>
+              <Tab id="communications">Communications</Tab>
+              <Tab id="activity">Activity log</Tab>
+            </TabList>
+            <TabPanels>
+              <TabPanel id="invoices">
+                <div className="tab-content">
+                  <InvoicesTab />
+                </div>
+              </TabPanel>
+              <TabPanel id="ledger">
+                <div className="tab-content">
+                  <LedgerTab />
+                </div>
+              </TabPanel>
+              <TabPanel id="address">
+                <div className="tab-content">
+                  <AddressTaxTab open={setDialog} />
+                </div>
+              </TabPanel>
+              <TabPanel id="communications">
+                <div className="tab-content">
+                  <CommunicationsTab />
+                </div>
+              </TabPanel>
+              <TabPanel id="activity">
+                <div className="tab-content">
+                  <ActivityTab />
+                </div>
+              </TabPanel>
+            </TabPanels>
+          </Tabs>
+        </Stack>
       </div>
 
       {dialog === 'credit-limit' && <CreditLimitDialog isOpen onClose={close} />}
