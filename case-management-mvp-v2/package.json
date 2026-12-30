@@ -1,0 +1,9 @@
+{
+  "name": "case-management-mvp-v2",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Case management in Commerce Hub: MVP scope for NP Care: overview task ownership, fixed fields, evidence links (single-file prototype)",
+  "scripts": {
+    "build": "node -e \"const fs=require('fs');fs.mkdirSync('dist',{recursive:true});fs.copyFileSync('index.html','dist/index.html')\""
+  }
+}
